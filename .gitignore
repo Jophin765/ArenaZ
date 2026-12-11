@@ -1,0 +1,30 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+env/
+venv/
+.venv/
+
+# Django
+db.sqlite3
+db.sqlite3-*
+*.log
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Backups and archives
+*.bak
+*.zip
+
+# Development files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Games | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="page-head">
+<div>
+<p class="eyebrow">Pick your arena</p>
+<h1 class="page-head__title">Games</h1>
+<p class="page-head__lead">Choose your battlefield.</p>
+<p class="page-head__support">Explore the games featured in ArenaZ competitions.</p>
+</div>
+</div>
+
+{% if games %}
+<div class="game-grid game-grid--wide">
+{% for game in games %}
+<a class="game-card" href="{% url 'game_detail' game.pk %}">
+<span class="game-card__media">
+{% if game.art %}<img src="{% static game.art %}" alt="{{ game.name }} artwork" loading="lazy">{% endif %}
+<span class="game-card__shade"></span>
+<span class="game-card__tag">{{ game.team_size }}v{{ game.team_size }}</span>
+</span>
+<span class="game-card__body">
+<span class="game-card__name">{{ game.name }}</span>
+<span class="game-card__meta">{{ game.team_size }}-player squads</span>
+<span class="game-card__stats">
+<span><strong>{{ game.team_total }}</strong> Team{{ game.team_total|pluralize }}</span>
+<span><strong>{{ game.tournament_total }}</strong> Tournament{{ game.tournament_total|pluralize }}</span>
+</span>
+<span class="game-card__cta">Open game <span aria-hidden="true">&rarr;</span></span>
+</span>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No games yet</h3>
+<p class="empty__text">Game titles appear here once they are added to the platform.</p>
+<a class="btn btn--ghost btn--sm" href="{% url 'home' %}">Back to home</a>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

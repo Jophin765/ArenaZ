@@ -1,0 +1,35 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0806">
+<meta name="description" content="ArenaZ is an esports tournament platform for teams, brackets and champions.">
+<title>{% block title %}ArenaZ | Esports Tournaments{% endblock %}</title>
+<link rel="icon" type="image/png" href="{% static 'images/branding/logo.png' %}">
+<link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'css/layout.css' %}">
+<link rel="stylesheet" href="{% static 'css/components.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+<link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="site">
+{% include 'partials/nav.html' %}
+{% if messages %}
+<div class="container messages">
+{% for message in messages %}
+<p class="notice notice--{{ message.tags|default:'info' }}" role="status">{{ message }}</p>
+{% endfor %}
+</div>
+{% endif %}
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+{% include 'partials/footer.html' %}
+</div>
+</body>
+</html>

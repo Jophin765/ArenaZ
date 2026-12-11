@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Register team | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container container--narrow">
+<div class="page-head">
+<p class="eyebrow">{{ tournament.name }}</p>
+<h1 class="page-head__title">Register a team</h1>
+<p class="page-head__lead">Choose a {{ tournament.game.name }} team with a full roster of {{ tournament.game.team_size }} players. The organizer must approve the request.</p>
+</div>
+<div class="panel panel--form">
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% include 'partials/form_fields.html' %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit">Send registration</button>
+<a class="btn btn--ghost" href="{% url 'tournament_detail' tournament.pk %}">Back to event</a>
+</div>
+</form>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Registrations / {{ tournament.name }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="page-head page-head--split">
+<div>
+<p class="eyebrow">{{ tournament.name }}</p>
+<h1 class="page-head__title">Registrations</h1>
+<p class="page-head__lead">Approve or reject incoming teams. Approval stops at the event capacity. You can close registration at any time.</p>
+</div>
+<div class="page-head__aside">
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_detail' tournament.pk %}">Event page</a>
+{% if not tournament.has_bracket %}
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_edit' tournament.pk %}">Edit capacity</a>
+{% endif %}
+<a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Bracket</a>
+</div>
+</div>
+
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Capacity</h2>
+<span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
+</div>
+<div class="meter"><span style="width: {% widthratio tournament.approved_count tournament.maximum_teams 100 %}%"></span></div>
+<p class="faint">{{ tournament.approved_count }} / {{ tournament.maximum_teams }} teams approved</p>
+{% if registrations %}
+<ul class="reg-list">
+{% for registration in registrations %}
+<li class="reg-row">
+<div class="reg-row__info">
+<a class="reg-row__name" href="{% url 'team_detail' registration.team.pk %}">{{ registration.team.name }}</a>
+<span class="reg-row__meta">Captain {{ registration.team.captain.username }} &middot; {{ registration.team.player_count }} of {{ tournament.game.team_size }} players &middot; {{ registration.registered_at|date:"d M Y H:i" }}</span>
+</div>
+<span class="status status--{{ registration.status }}">{{ registration.get_status_display }}</span>
+{% if tournament.status == 'draft' or tournament.status == 'registration_open' %}
+<div class="reg-row__actions">
+<form method="post" action="{% url 'approve_registration' registration.pk %}">
+{% csrf_token %}
+<button class="btn btn--sm btn--ghost" type="submit">Approve</button>
+</form>
+<form method="post" action="{% url 'reject_registration' registration.pk %}">
+{% csrf_token %}
+<button class="btn btn--sm btn--danger" type="submit">Reject</button>
+</form>
+</div>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No registration requests yet</h3>
+<p class="empty__text">Captains can enter while registration is open. Requests arrive here for approval.</p>
+</div>
+{% endif %}
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ tournament.name }} | ArenaZ{% endblock %}
+{% block content %}
+<section class="event-hero{% if tournament.game.art %} event-hero--art{% endif %}">
+{% if tournament.game.art %}
+<div class="event-hero__bg" aria-hidden="true"><img src="{% static tournament.game.art %}" alt=""></div>
+{% endif %}
+<div class="container">
+<p class="eyebrow">{{ tournament.game.name }}</p>
+<div class="event-hero__row">
+<div>
+<h1 class="event-hero__title">{{ tournament.name }}</h1>
+<div class="event-hero__meta">
+<span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
+<span>Hosted by {{ tournament.organizer.username }}</span>
+<span>{{ tournament.approved_count }} / {{ tournament.maximum_teams }} teams</span>
+</div>
+</div>
+<div class="event-hero__actions">
+{% if tournament.has_bracket %}
+<a class="btn btn--primary" href="{% url 'bracket' tournament.pk %}">View bracket</a>
+{% endif %}
+{% if can_register %}
+<a class="btn btn--primary" href="{% url 'register_team' tournament.pk %}">Register a team</a>
+{% endif %}
+{% if is_owner %}
+<a class="btn btn--ghost" href="{% url 'registration_list' tournament.pk %}">Manage registrations</a>
+{% endif %}
+</div>
+</div>
+</div>
+</section>
+
+<div class="page page--tight">
+<div class="container">
+<div class="detail-grid">
+<div class="stack">
+
+{% if tournament.status == 'registration_open' %}
+<div class="panel panel--highlight">
+<div class="panel__head">
+<h2 class="panel__title">Registration is open</h2>
+<span class="panel__sub">{{ tournament.approved_count }} / {{ tournament.maximum_teams }} teams</span>
+</div>
+<div class="meter"><span style="width: {% widthratio tournament.approved_count tournament.maximum_teams 100 %}%"></span></div>
+{% if can_register %}
+<p class="panel__text">Your squad meets the entry requirements. Send your registration now.</p>
+<a class="btn btn--primary btn--sm" href="{% url 'register_team' tournament.pk %}">Register a team</a>
+{% elif user.is_authenticated and not is_owner %}
+<p class="panel__text">Entry needs a {{ tournament.game.name }} team with a full roster of {{ tournament.game.team_size }} players. You can enter one team.</p>
+{% elif not user.is_authenticated %}
+<p class="panel__text">Create a captain account, build a full roster and enter while the desk is open.</p>
+<a class="btn btn--primary btn--sm" href="{% url 'signup' %}">Create account</a>
+{% else %}
+<p class="panel__text">You manage this event. Approve or reject requests from the registration desk.</p>
+{% endif %}
+</div>
+{% elif tournament.status == 'registration_closed' %}
+<div class="panel panel--highlight">
+<div class="panel__head">
+<h2 class="panel__title">Registration closed</h2>
+<span class="panel__sub">{{ tournament.approved_count }} approved teams</span>
+</div>
+<p class="panel__text">No new teams can enter. The organizer starts the bracket with the approved teams, even when the event is not full.</p>
+{% if is_owner and not tournament.has_bracket %}
+<form method="post" action="{% url 'generate_bracket' tournament.pk %}">{% csrf_token %}<button class="btn btn--primary btn--sm" type="submit">Generate bracket and start</button></form>
+{% endif %}
+</div>
+{% elif tournament.status == 'draft' %}
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Registration is not open yet</h2>
+<span class="panel__sub">{{ tournament.maximum_teams }} team capacity</span>
+</div>
+<p class="panel__text">The organizer opens the registration desk when the event is ready for entries.</p>
+</div>
+{% endif %}
+
+{% if tournament.champion %}
+<div class="champion">
+<div class="champion__trophy">
+<img src="{% static 'images/branding/trophy.jpg' %}" alt="Championship trophy">
+</div>
+<div class="champion__main">
+<p class="eyebrow">Champion</p>
+<h2 class="champion__name">{{ tournament.champion.name }}</h2>
+<p class="champion__meta">{{ tournament.game.name }} &middot; {{ tournament.champion.player_count }} players &middot; {{ tournament.name }}</p>
+<div class="btn-row">
+<a class="btn btn--primary btn--sm" href="{% url 'team_detail' tournament.champion.pk %}">Team record</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'standings' tournament.pk %}">Final standings</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Completed bracket</a>
+</div>
+</div>
+<div class="champion__roster">
+{% for player in tournament.champion.players.all %}
+<span class="champion__player">{{ player.in_game_name }}</span>
+{% empty %}
+<span class="champion__player">Roster not listed</span>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+
+{% if standings %}
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">{% if tournament.status == 'completed' %}Final standings{% else %}Standings{% endif %}</h2>
+<a class="link-arrow" href="{% url 'standings' tournament.pk %}">Full table <span aria-hidden="true">&rarr;</span></a>
+</div>
+{% if tournament.status != 'completed' %}
+<p class="panel__sub">Provisional. Points count completed matches only.</p>
+{% endif %}
+{% if tournament.status == 'completed' %}
+<div class="podium podium--compact">
+{% for row in standings|slice:":3" %}
+<div class="podium__item podium__item--{{ row.rank }}">
+<span class="podium__rank">{{ row.rank }}</span>
+<span class="podium__team">{{ row.team.name }}</span>
+<span class="podium__placement">{{ row.placement }}</span>
+<span class="podium__points">{{ row.points }} pts</span>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="table-wrap">
+<table class="data-table">
+<thead>
+<tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Points</th><th scope="col">W</th><th scope="col">L</th></tr>
+</thead>
+<tbody>
+{% for row in standings|slice:":5" %}
+<tr>
+<td data-label="Rank"><span class="data-table__rank">{{ row.rank }}</span></td>
+<td data-label="Team"><a class="data-table__team" href="{% url 'team_detail' row.team.pk %}">{{ row.team.name }}</a></td>
+<td data-label="Points"><strong>{{ row.points }}</strong></td>
+<td data-label="Wins">{{ row.wins }}</td>
+<td data-label="Losses">{{ row.losses }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+</div>
+{% endif %}
+
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Registered teams</h2>
+<span class="panel__sub">{{ approved|length }} / {{ tournament.maximum_teams }} teams</span>
+</div>
+{% if approved %}
+<div class="team-grid">
+{% for registration in approved %}
+<a class="team-card" href="{% url 'team_detail' registration.team.pk %}">
+<span class="team-card__badge" aria-hidden="true">{{ registration.team.name|slice:":2" }}</span>
+<span class="team-card__body">
+<span class="team-card__name">{{ registration.team.name }}</span>
+<span class="team-card__meta">Captain {{ registration.team.captain.username }} &middot; {{ registration.team.player_count }} players</span>
+</span>
+<span class="team-card__arrow" aria-hidden="true">&rarr;</span>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No approved teams yet</h3>
+<p class="empty__text">Teams appear here after the organizer approves their registration.</p>
+</div>
+{% endif %}
+</div>
+
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Match results</h2>
+{% if tournament.has_bracket %}
+<a class="link-arrow" href="{% url 'bracket' tournament.pk %}">Full bracket <span aria-hidden="true">&rarr;</span></a>
+{% endif %}
+</div>
+{% if results %}
+<ul class="result-list">
+{% for match in results %}
+<li class="result-row">
+<span class="result-row__round">Round {{ match.round_number }}</span>
+<span class="result-row__teams">{{ match.team_a.name }} <span class="result-row__score">{{ match.score_a }} &ndash; {{ match.score_b }}</span> {{ match.team_b.name }}</span>
+<span class="result-row__winner">Winner: {{ match.winner.name }}{% if match.tiebreak_note %} &middot; {{ match.tiebreak_note }}{% endif %}</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="faint">No match results yet. Results appear after the organizer records them.</p>
+{% endif %}
+</div>
+
+{% if not tournament.has_bracket %}
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Bracket</h2>
+</div>
+<p class="panel__text">The bracket is not generated yet. It opens when the organizer closes registration and starts the event.</p>
+</div>
+{% endif %}
+</div>
+
+<aside class="detail-side">
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Event details</h2>
+</div>
+<dl class="facts">
+<div class="facts__row"><dt>Game</dt><dd><a href="{% url 'game_detail' tournament.game.pk %}">{{ tournament.game.name }}</a></dd></div>
+<div class="facts__row"><dt>Format</dt><dd>Single elimination</dd></div>
+<div class="facts__row"><dt>Squad size</dt><dd>{{ tournament.game.team_size }} players</dd></div>
+<div class="facts__row"><dt>Capacity</dt><dd>{{ tournament.maximum_teams }} teams</dd></div>
+<div class="facts__row"><dt>Organizer</dt><dd>{{ tournament.organizer.username }}</dd></div>
+<div class="facts__row"><dt>Created</dt><dd>{{ tournament.created_at|date:"d M Y" }}</dd></div>
+</dl>
+</div>
+
+{% if is_owner %}
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Organizer controls</h2>
+</div>
+<div class="stack stack--tight">
+{% if not tournament.has_bracket %}
+<a class="btn btn--ghost btn--sm btn--block" href="{% url 'tournament_edit' tournament.pk %}">Edit tournament and capacity</a>
+{% endif %}
+<a class="btn btn--ghost btn--sm btn--block" href="{% url 'registration_list' tournament.pk %}">Registrations</a>
+{% if tournament.status == 'draft' or tournament.status == 'registration_closed' %}
+<form method="post" action="{% url 'open_registration' tournament.pk %}">{% csrf_token %}<button class="btn btn--ghost btn--sm btn--block" type="submit">Open registration</button></form>
+{% endif %}
+{% if tournament.status == 'registration_open' %}
+<form method="post" action="{% url 'close_registration' tournament.pk %}">{% csrf_token %}<button class="btn btn--ghost btn--sm btn--block" type="submit">Close registration</button></form>
+{% endif %}
+{% if not tournament.has_bracket and tournament.status != 'registration_open' %}
+<form method="post" action="{% url 'generate_bracket' tournament.pk %}">{% csrf_token %}<button class="btn btn--primary btn--sm btn--block" type="submit">Generate bracket and start</button></form>
+{% endif %}
+{% if tournament.has_bracket %}
+<a class="btn btn--ghost btn--sm btn--block" href="{% url 'bracket' tournament.pk %}">Open bracket</a>
+{% endif %}
+</div>
+</div>
+{% endif %}
+</aside>
+</div>
+</div>
+</div>
+{% endblock %}

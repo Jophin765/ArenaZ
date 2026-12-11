@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Create account | ArenaZ{% endblock %}
+{% block content %}
+<div class="auth">
+<div class="auth__panel">
+<p class="eyebrow">Join ArenaZ</p>
+<h1 class="page-head__title">Create your account</h1>
+<p class="page-head__lead">Every new account starts as a team captain. Organizer access is granted by the site administrators.</p>
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% include 'partials/form_fields.html' %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit">Create account</button>
+<a class="btn btn--ghost" href="{% url 'home' %}">Cancel</a>
+</div>
+<p class="form__aside">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+</form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Log in | ArenaZ{% endblock %}
+{% block content %}
+<div class="auth">
+<div class="auth__panel">
+<p class="eyebrow">Welcome back</p>
+<h1 class="page-head__title">Log in</h1>
+<p class="page-head__lead">Manage your roster, registrations and events.</p>
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% include 'partials/form_fields.html' %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit">Log in</button>
+<a class="btn btn--ghost" href="{% url 'home' %}">Cancel</a>
+</div>
+<p class="form__aside">No account yet? <a href="{% url 'signup' %}">Create a captain account</a></p>
+</form>
+</div>
+</div>
+{% endblock %}

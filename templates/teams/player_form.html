@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container container--narrow">
+<div class="page-head">
+<p class="eyebrow">{{ team.name }} roster</p>
+<h1 class="page-head__title">{{ title }}</h1>
+<p class="page-head__lead">Enter the in-game name exactly as it appears in competition. Names must be unique inside the team.</p>
+</div>
+<div class="panel panel--form">
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% include 'partials/form_fields.html' %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit">Save player</button>
+<a class="btn btn--ghost" href="{% url 'team_detail' team.pk %}">Back to team</a>
+</div>
+</form>
+</div>
+</div>
+</div>
+{% endblock %}

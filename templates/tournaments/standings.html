@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Standings / {{ tournament.name }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="page-head page-head--split">
+<div>
+<p class="eyebrow">{{ tournament.game.name }} &middot; {{ tournament.get_status_display }}</p>
+<h1 class="page-head__title">Standings</h1>
+<p class="page-head__lead">{{ tournament.name }}</p>
+</div>
+<div class="page-head__aside">
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_detail' tournament.pk %}">Event page</a>
+{% if tournament.has_bracket %}
+<a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Bracket</a>
+{% endif %}
+</div>
+</div>
+
+{% if standings %}
+{% if tournament.status != 'completed' %}
+<div class="notice notice--info">Provisional standings. Points count completed matches only. Final placements appear when the tournament ends.</div>
+{% endif %}
+
+{% if tournament.status == 'completed' and tournament.champion %}
+<div class="podium">
+{% for row in standings|slice:":3" %}
+<div class="podium__item podium__item--{{ row.rank }}">
+<span class="podium__rank">{{ row.rank }}</span>
+<span class="podium__team">{{ row.team.name }}</span>
+<span class="podium__placement">{{ row.placement }}</span>
+<span class="podium__points">{{ row.points }} pts</span>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+<div class="table-wrap">
+<table class="data-table standings-table">
+<thead>
+<tr>
+<th scope="col">Rank</th>
+<th scope="col">Team</th>
+<th scope="col">Points</th>
+<th scope="col">Played</th>
+<th scope="col">Wins</th>
+<th scope="col">Losses</th>
+<th scope="col">Placement</th>
+</tr>
+</thead>
+<tbody>
+{% for row in standings %}
+<tr>
+<td data-label="Rank"><span class="data-table__rank">{{ row.rank }}</span></td>
+<td data-label="Team"><a class="data-table__team" href="{% url 'team_detail' row.team.pk %}">{{ row.team.name }}</a></td>
+<td data-label="Points"><strong>{{ row.points }}</strong></td>
+<td data-label="Played">{{ row.played }}</td>
+<td data-label="Wins">{{ row.wins }}</td>
+<td data-label="Losses">{{ row.losses }}</td>
+<td data-label="Placement">
+{% if row.placement == 'Champion' %}<span class="status status--completed">{{ row.placement }}</span>
+{% elif row.placement == 'Runner-up' %}<span class="status status--closed">{{ row.placement }}</span>
+{% else %}<span class="faint">{{ row.placement }}</span>{% endif %}
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">How points work</h2>
+</div>
+<p class="panel__text">A team earns match points equal to the score it records in each completed match. Byes do not add points.</p>
+<p class="panel__text">Final standings follow bracket placement: the champion is 1st, the final loser 2nd, semifinal losers share 3rd-4th, and each earlier round shares the next band. Teams that share a placement are ordered by match points, then wins, then fewer losses, then team name.</p>
+<p class="panel__text">Provisional standings are ordered by match points, then wins, then fewer losses, then team name.</p>
+</div>
+{% else %}
+<div class="empty">
+<h2 class="empty__title">No standings yet</h2>
+<p class="empty__text">Standings appear when approved teams join the bracket and play their first match.</p>
+{% if tournament.has_bracket %}
+<a class="btn btn--primary btn--sm" href="{% url 'bracket' tournament.pk %}">Follow the bracket</a>
+{% else %}
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_detail' tournament.pk %}">Back to event</a>
+{% endif %}
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

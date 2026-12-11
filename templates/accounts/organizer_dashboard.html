@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Organizer dashboard | ArenaZ{% endblock %}
+{% block content %}
+<div class="page page--tight">
+<div class="container">
+<div class="dash-head">
+<div>
+<p class="eyebrow">Organizer</p>
+<h1 class="page-head__title">{{ user.username }}</h1>
+</div>
+<div class="page-head__aside">
+<a class="btn btn--primary btn--sm" href="{% url 'tournament_create' %}">Create tournament</a>
+</div>
+</div>
+
+<div class="stat-grid">
+<div class="stat">
+<span class="stat__label">Tournaments</span>
+<span class="stat__value">{{ summary.total }}</span>
+</div>
+<div class="stat">
+<span class="stat__label">Registration open</span>
+<span class="stat__value">{{ summary.registration_open }}</span>
+</div>
+<div class="stat">
+<span class="stat__label">Registration closed</span>
+<span class="stat__value">{{ summary.registration_closed }}</span>
+</div>
+<div class="stat">
+<span class="stat__label">Ongoing</span>
+<span class="stat__value">{{ summary.ongoing }}</span>
+</div>
+<div class="stat">
+<span class="stat__label">Pending requests</span>
+<span class="stat__value">{{ summary.pending }}</span>
+</div>
+</div>
+
+<div class="detail-grid mt-6">
+<div class="stack">
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">My tournaments</h2>
+<span class="panel__sub">{{ summary.completed }} completed &middot; {{ summary.draft }} draft</span>
+</div>
+{% if tournaments %}
+<div class="table-wrap">
+<table class="data-table">
+<thead>
+<tr><th scope="col">Tournament</th><th scope="col">Game</th><th scope="col">Status</th><th scope="col">Teams</th><th scope="col">Actions</th></tr>
+</thead>
+<tbody>
+{% for tournament in tournaments %}
+<tr>
+<td data-label="Tournament"><a class="data-table__team" href="{% url 'tournament_detail' tournament.pk %}">{{ tournament.name }}</a></td>
+<td data-label="Game">{{ tournament.game.name }}</td>
+<td data-label="Status"><span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span></td>
+<td data-label="Teams">{{ tournament.approved_count }} / {{ tournament.maximum_teams }}</td>
+<td data-label="Actions">
+<span class="table-actions">
+<a class="btn btn--ghost btn--sm" href="{% url 'registration_list' tournament.pk %}">Registrations</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Bracket</a>
+{% if not tournament.has_bracket %}
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_edit' tournament.pk %}">Edit</a>
+{% endif %}
+</span>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No tournaments yet</h3>
+<p class="empty__text">Create a tournament, open registration and approve the teams that enter.</p>
+<a class="btn btn--primary btn--sm" href="{% url 'tournament_create' %}">Create tournament</a>
+</div>
+{% endif %}
+</div>
+</div>
+
+<aside class="detail-side">
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Match activity</h2>
+</div>
+{% if recent_matches %}
+<ul class="match-list">
+{% for match in recent_matches %}
+<li class="match-list__item">
+<span class="match-list__teams">
+{% if match.status == 'bye' %}
+{{ match.winner.name }} advanced by bye
+{% else %}
+{{ match.team_a.name }} vs {{ match.team_b.name }}
+{% endif %}
+</span>
+<span class="match-list__meta">
+{{ match.tournament.name }} &middot; Round {{ match.round_number }}
+{% if match.score_a is not None %} &middot; {{ match.score_a }}&ndash;{{ match.score_b }}{% endif %}
+{% if match.tiebreak_note %} &middot; {{ match.tiebreak_note }}{% endif %}
+</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="faint">No match activity yet. Generate a bracket to start the competition.</p>
+{% endif %}
+</div>
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Shortcuts</h2>
+</div>
+<div class="quick-links">
+<a href="{% url 'tournament_list' %}">Tournaments</a>
+<a href="{% url 'team_list' %}">Teams</a>
+<a href="{% url 'game_list' %}">Games</a>
+</div>
+</div>
+</aside>
+</div>
+</div>
+</div>
+{% endblock %}

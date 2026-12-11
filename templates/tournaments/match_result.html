@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Match result | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container container--narrow">
+<div class="page-head">
+<p class="eyebrow">{{ tournament.name }} &middot; Round {{ match.round_number }} &middot; Match {{ match.match_number }}</p>
+<h1 class="page-head__title">Enter result</h1>
+<p class="page-head__lead">A tied score is broken by the earlier match points of both teams. If those points are equal too, choose the winner yourself. The winner moves to the next round.</p>
+</div>
+
+<div class="scoreboard">
+<div class="scoreboard__side">
+<span class="scoreboard__label">Team A &middot; {{ points_a }} earlier pts</span>
+<span class="scoreboard__team">{{ match.team_a.name }}</span>
+</div>
+<span class="scoreboard__vs">VS</span>
+<div class="scoreboard__side">
+<span class="scoreboard__label">Team B &middot; {{ points_b }} earlier pts</span>
+<span class="scoreboard__team">{{ match.team_b.name }}</span>
+</div>
+</div>
+
+<div class="panel panel--form mt-6">
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% if form.non_field_errors %}
+<div class="form__error">{{ form.non_field_errors }}</div>
+{% endif %}
+<div class="score-form">
+<div class="score-form__field">
+<label class="field__label" for="{{ form.score_a.id_for_label }}">{{ match.team_a.name }} score</label>
+{{ form.score_a }}
+{% for error in form.score_a.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+</div>
+<div class="score-form__field">
+<label class="field__label" for="{{ form.score_b.id_for_label }}">{{ match.team_b.name }} score</label>
+{{ form.score_b }}
+{% for error in form.score_b.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+</div>
+</div>
+<div class="field">
+<label class="field__label" for="{{ form.tiebreak.id_for_label }}">{{ form.tiebreak.label }}</label>
+{{ form.tiebreak }}
+<p class="field__help">{{ form.tiebreak.help_text }}</p>
+{% for error in form.tiebreak.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+</div>
+<div class="field">
+<label class="field__label" for="{{ form.tiebreak_note.id_for_label }}">{{ form.tiebreak_note.label }}</label>
+{{ form.tiebreak_note }}
+<p class="field__help">{{ form.tiebreak_note.help_text }}</p>
+{% for error in form.tiebreak_note.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+</div>
+<div class="form__actions">
+<button class="btn btn--primary" type="submit">Save result</button>
+<a class="btn btn--ghost" href="{% url 'bracket' tournament.pk %}">Back to bracket</a>
+</div>
+</form>
+</div>
+</div>
+</div>
+{% endblock %}

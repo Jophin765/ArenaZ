@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Bracket / {{ tournament.name }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page bracket-page">
+<div class="container">
+<div class="page-head page-head--split">
+<div>
+<p class="eyebrow">{{ tournament.game.name }} &middot; Single elimination</p>
+<h1 class="page-head__title">{{ tournament.name }}</h1>
+<div class="event-hero__meta">
+<span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
+<span>{{ tournament.approved_count }} teams</span>
+{% if tournament.champion %}<span>Champion: {{ tournament.champion.name }}</span>{% endif %}
+</div>
+</div>
+<div class="page-head__aside">
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_detail' tournament.pk %}">Event page</a>
+{% if standings %}
+<a class="btn btn--ghost btn--sm" href="{% url 'standings' tournament.pk %}">Standings</a>
+{% endif %}
+{% if is_owner and not tournament.has_bracket and tournament.status != 'registration_open' %}
+<form method="post" action="{% url 'generate_bracket' tournament.pk %}">{% csrf_token %}<button class="btn btn--primary" type="submit">Generate bracket</button></form>
+{% endif %}
+</div>
+</div>
+
+{% if rounds %}
+<p class="bracket__hint">Scroll sideways to follow every round.</p>
+<div class="bracket-scroll" tabindex="0" role="region" aria-label="Tournament bracket">
+<div class="bracket">
+{% for round in rounds %}
+<div class="bracket__round">
+<div class="bracket__round-head">
+<span class="bracket__round-name">{{ round.label }}</span>
+<span class="bracket__round-count">{{ round.matches|length }} match{{ round.matches|length|pluralize }}</span>
+</div>
+<div class="bracket__matches">
+{% for match in round.matches %}
+<article class="match match--{{ match.status }}">
+<div class="match__top">
+<span>Match {{ match.match_number }}</span>
+<span class="match__status">{{ match.get_status_display }}</span>
+</div>
+<div class="match__team{% if match.winner and match.team_a and match.winner.pk == match.team_a.pk %} match__team--winner{% endif %}{% if not match.team_a %} match__team--empty{% endif %}">
+<span class="match__name">{% if match.team_a %}{{ match.team_a.name }}{% else %}Awaiting winner{% endif %}</span>
+<span class="match__score">{% if match.score_a is not None %}{{ match.score_a }}{% else %}&ndash;{% endif %}</span>
+</div>
+<div class="match__team{% if match.winner and match.team_b and match.winner.pk == match.team_b.pk %} match__team--winner{% endif %}{% if not match.team_b %} match__team--empty{% endif %}">
+<span class="match__name">{% if match.team_b %}{{ match.team_b.name }}{% elif match.status == 'bye' %}Bye{% else %}Awaiting winner{% endif %}</span>
+<span class="match__score">{% if match.score_b is not None %}{{ match.score_b }}{% else %}&ndash;{% endif %}</span>
+</div>
+{% if match.tiebreak_note %}<p class="match__note">{{ match.tiebreak_note }}</p>{% endif %}
+<div class="match__foot">
+<span>{% if match.winner %}Winner: {{ match.winner.name }}{% else %}Winner pending{% endif %}</span>
+{% if match.status == 'ready' and is_owner %}
+<a href="{% url 'enter_result' match.pk %}">Enter result</a>
+{% endif %}
+</div>
+</article>
+{% endfor %}
+</div>
+</div>
+{% endfor %}
+</div>
+</div>
+
+{% if tournament.champion %}
+<div class="champion champion--band">
+<div class="champion__trophy">
+<img src="{% static 'images/branding/trophy.jpg' %}" alt="Championship trophy">
+</div>
+<div class="champion__main">
+<p class="eyebrow">Champion</p>
+<h2 class="champion__name">{{ tournament.champion.name }}</h2>
+<p class="champion__meta">{{ tournament.name }} &middot; {{ tournament.game.name }}</p>
+<div class="btn-row">
+<a class="btn btn--primary btn--sm" href="{% url 'team_detail' tournament.champion.pk %}">Team record</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'standings' tournament.pk %}">Final standings</a>
+</div>
+</div>
+<div class="champion__roster">
+{% for player in tournament.champion.players.all %}
+<span class="champion__player">{{ player.in_game_name }}</span>
+{% empty %}
+<span class="champion__player">Roster not listed</span>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+{% else %}
+<div class="empty">
+<h2 class="empty__title">The bracket is not generated yet</h2>
+<p class="empty__text">Approved teams become bracket slots. The organizer closes registration, then starts the single-elimination bracket with the teams that are ready.</p>
+{% if is_owner and tournament.status != 'registration_open' %}
+<form method="post" action="{% url 'generate_bracket' tournament.pk %}">
+{% csrf_token %}
+<button class="btn btn--primary btn--sm" type="submit">Generate bracket</button>
+</form>
+{% endif %}
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_detail' tournament.pk %}">Back to event</a>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

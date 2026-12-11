@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Teams | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="page-head page-head--split">
+<div>
+<p class="eyebrow">Teams</p>
+<h1 class="page-head__title">Teams</h1>
+<p class="page-head__lead">Every squad on ArenaZ. Open a team to see its roster and tournament entries.</p>
+</div>
+<div class="page-head__aside">
+{% if user.is_authenticated %}
+<a class="btn btn--primary btn--sm" href="{% url 'team_create' %}">Create team</a>
+{% else %}
+<a class="btn btn--primary btn--sm" href="{% url 'signup' %}">Create captain account</a>
+{% endif %}
+</div>
+</div>
+
+{% if teams %}
+<div class="team-grid team-grid--wide">
+{% for team in teams %}
+<a class="team-card" href="{% url 'team_detail' team.pk %}">
+<span class="team-card__badge" aria-hidden="true">{{ team.name|slice:":2" }}</span>
+<span class="team-card__body">
+<span class="team-card__name">{{ team.name }}</span>
+<span class="team-card__meta">{{ team.game.name }} &middot; Captain {{ team.captain.username }}</span>
+<span class="team-card__meta">{{ team.player_count }} of {{ team.game.team_size }} players</span>
+</span>
+<span class="team-card__arrow" aria-hidden="true">&rarr;</span>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h2 class="empty__title">No teams yet</h2>
+<p class="empty__text">Captains create teams and add a full roster before they enter a tournament.</p>
+<a class="btn btn--primary btn--sm" href="{% url 'signup' %}">Create an account</a>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

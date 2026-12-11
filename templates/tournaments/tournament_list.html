@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Tournaments | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="page-head page-head--split">
+<div>
+<p class="eyebrow">Competition</p>
+<h1 class="page-head__title">Tournaments</h1>
+<p class="page-head__lead">Find your next event. Register your squad, climb the bracket and play for the title.</p>
+</div>
+<div class="page-head__aside">
+<a class="btn btn--ghost btn--sm" href="{% url 'game_list' %}">Games</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'team_list' %}">Teams</a>
+</div>
+</div>
+
+{% if tournaments %}
+<div class="tour-grid tour-grid--list">
+{% for tournament in tournaments %}
+<a class="tour-card" href="{% url 'tournament_detail' tournament.pk %}">
+<div class="tour-card__top">
+<span class="tour-card__game">{{ tournament.game.name }}</span>
+<span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
+</div>
+<h2 class="tour-card__title">{{ tournament.name }}</h2>
+<p class="tour-card__host">Hosted by {{ tournament.organizer.username }} &middot; {{ tournament.created_at|date:"d M Y" }}</p>
+<div class="meter" aria-hidden="true"><span style="width: {% widthratio tournament.approved_count tournament.maximum_teams 100 %}%"></span></div>
+<div class="tour-card__foot">
+<span>{{ tournament.approved_count }} of {{ tournament.maximum_teams }} teams</span>
+<span class="tour-card__cta">{% if tournament.champion %}Champion: {{ tournament.champion.name }}{% elif tournament.has_bracket %}Bracket live{% else %}View event{% endif %} <span aria-hidden="true">&rarr;</span></span>
+</div>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h2 class="empty__title">No tournaments yet</h2>
+<p class="empty__text">Organizers publish events here. The next competition is coming soon.</p>
+<a class="btn btn--ghost btn--sm" href="{% url 'team_list' %}">Browse teams</a>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

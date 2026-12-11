@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}ArenaZ | Competitive Esports Tournaments{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+<div class="hero__backdrop" aria-hidden="true">
+<img class="hero__image" src="{% static 'images/games/valorant.jpg' %}" alt="">
+<div class="hero__scan"></div>
+</div>
+<div class="container hero__inner">
+<p class="eyebrow hero__eyebrow">ArenaZ esports</p>
+<img class="hero__logo" src="{% static 'images/branding/logo.png' %}" alt="ArenaZ" width="1258" height="440">
+<h1 class="hero__title" id="hero-title">Lobby open.<br><span class="hero__title-accent">Game on.</span></h1>
+<p class="hero__sub">Driven by hunger. Defined by dominance.</p>
+<p class="hero__lead">Where the next match starts and champions riseZ</p>
+<div class="hero__actions">
+<a class="btn btn--primary btn--lg" href="{% url 'tournament_list' %}">Explore tournaments</a>
+<a class="btn btn--ghost btn--lg" href="{% url 'game_list' %}">Browse games</a>
+</div>
+<div class="hero__stats">
+<a class="hero__stat" href="{% url 'tournament_list' %}">
+<span class="hero__stat-value">{{ open_total }}</span>
+<span class="hero__stat-label">Open tournaments</span>
+</a>
+<a class="hero__stat" href="{% url 'team_list' %}">
+<span class="hero__stat-value">{{ team_total }}</span>
+<span class="hero__stat-label">Teams</span>
+</a>
+<a class="hero__stat" href="{% url 'game_list' %}">
+<span class="hero__stat-value">{{ games|length }}</span>
+<span class="hero__stat-label">Games</span>
+</a>
+</div>
+</div>
+</section>
+
+<section class="section" aria-labelledby="home-tournaments">
+<div class="container">
+<div class="section__head">
+<div>
+<p class="eyebrow">Competition</p>
+<h2 class="section__title" id="home-tournaments">Featured tournaments</h2>
+</div>
+<a class="link-arrow" href="{% url 'tournament_list' %}">All tournaments <span aria-hidden="true">&rarr;</span></a>
+</div>
+{% if tournaments %}
+<div class="tour-grid">
+{% for tournament in tournaments %}
+<a class="tour-card" href="{% url 'tournament_detail' tournament.pk %}">
+<div class="tour-card__top">
+<span class="tour-card__game">{{ tournament.game.name }}</span>
+<span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
+</div>
+<h3 class="tour-card__title">{{ tournament.name }}</h3>
+<p class="tour-card__host">Hosted by {{ tournament.organizer.username }}</p>
+<div class="meter" aria-hidden="true"><span style="width: {% widthratio tournament.approved_count tournament.maximum_teams 100 %}%"></span></div>
+<div class="tour-card__foot">
+<span>{{ tournament.approved_count }} / {{ tournament.maximum_teams }} teams</span>
+<span class="tour-card__cta">{% if tournament.champion %}Champion: {{ tournament.champion.name }}{% else %}View event{% endif %} <span aria-hidden="true">&rarr;</span></span>
+</div>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No tournaments are open yet</h3>
+<p class="empty__text">The next events appear here as soon as organizers publish them.</p>
+<a class="btn btn--ghost btn--sm" href="{% url 'team_list' %}">Build a team in the meantime</a>
+</div>
+{% endif %}
+</div>
+</section>
+
+<section class="section section--games" aria-labelledby="home-games">
+<div class="container">
+<div class="section__head">
+<div>
+<p class="eyebrow">Pick your arena</p>
+<h2 class="section__title" id="home-games">Games</h2>
+</div>
+<a class="link-arrow" href="{% url 'game_list' %}">All games <span aria-hidden="true">&rarr;</span></a>
+</div>
+{% if games %}
+<div class="game-grid">
+{% for game in games %}
+<a class="game-card" href="{% url 'game_detail' game.pk %}">
+<span class="game-card__media">
+{% if game.art %}<img src="{% static game.art %}" alt="{{ game.name }} artwork" loading="lazy">{% endif %}
+<span class="game-card__shade"></span>
+<span class="game-card__tag">{{ game.team_size }}v{{ game.team_size }}</span>
+</span>
+<span class="game-card__body">
+<span class="game-card__name">{{ game.name }}</span>
+<span class="game-card__stats">
+<span><strong>{{ game.team_total }}</strong> Teams</span>
+<span><strong>{{ game.tournament_total }}</strong> Tournament{{ game.tournament_total|pluralize }}</span>
+</span>
+</span>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No games yet</h3>
+<p class="empty__text">Game titles appear here once they are added to the platform.</p>
+</div>
+{% endif %}
+</div>
+</section>
+
+{% if completed_tournaments %}
+<section class="section section--champions" aria-labelledby="home-champions">
+<div class="container">
+<div class="section__head">
+<div>
+<p class="eyebrow">Hall of champions</p>
+<h2 class="section__title" id="home-champions">Trophy room</h2>
+</div>
+<a class="link-arrow" href="{% url 'tournament_list' %}">All events <span aria-hidden="true">&rarr;</span></a>
+</div>
+<div class="trophy-grid">
+{% for tournament in completed_tournaments %}
+<article class="trophy-card">
+<div class="trophy-card__art">
+<img src="{% static 'images/branding/trophy.jpg' %}" alt="Championship trophy" loading="lazy">
+</div>
+<div class="trophy-card__body">
+<p class="eyebrow">{{ tournament.game.name }}</p>
+<h3 class="trophy-card__event">{{ tournament.name }}</h3>
+<p class="trophy-card__champion">{{ tournament.champion.name }}</p>
+<p class="trophy-card__meta">Champion &middot; {{ tournament.champion.player_count }} players</p>
+<div class="btn-row">
+<a class="btn btn--primary btn--sm" href="{% url 'standings' tournament.pk %}">Final standings</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Bracket</a>
+</div>
+</div>
+</article>
+{% endfor %}
+</div>
+</div>
+</section>
+{% endif %}
+
+<section class="section" aria-labelledby="home-teams">
+<div class="container">
+<div class="section__head">
+<div>
+<p class="eyebrow">Squads</p>
+<h2 class="section__title" id="home-teams">Teams to watch</h2>
+</div>
+<a class="link-arrow" href="{% url 'team_list' %}">All teams <span aria-hidden="true">&rarr;</span></a>
+</div>
+{% if teams %}
+<div class="team-grid">
+{% for team in teams %}
+<a class="team-card" href="{% url 'team_detail' team.pk %}">
+<span class="team-card__badge" aria-hidden="true">{{ team.name|slice:":2" }}</span>
+<span class="team-card__body">
+<span class="team-card__name">{{ team.name }}</span>
+<span class="team-card__meta">{{ team.game.name }} &middot; {{ team.player_count }} of {{ team.game.team_size }} players</span>
+</span>
+<span class="team-card__arrow" aria-hidden="true">&rarr;</span>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No teams have formed yet</h3>
+<p class="empty__text">Captains create a team, add a full roster and enter an open tournament.</p>
+<a class="btn btn--primary btn--sm" href="{% url 'signup' %}">Create your team</a>
+</div>
+{% endif %}
+</div>
+</section>
+
+<section class="section">
+<div class="container">
+<div class="cta">
+<div>
+<h2 class="cta__title">Your bracket is waiting.</h2>
+<p class="cta__text">Captains, build your squad and enter the next event. Organizers, open the desk and run the bracket.</p>
+</div>
+<div class="cta__actions">
+{% if user.is_authenticated %}
+<a class="btn btn--primary" href="{% url 'dashboard' %}">Open dashboard</a>
+<a class="btn btn--ghost" href="{% url 'tournament_list' %}">Find a tournament</a>
+{% else %}
+<a class="btn btn--primary" href="{% url 'signup' %}">Create your account</a>
+<a class="btn btn--ghost" href="{% url 'login' %}">Log in</a>
+{% endif %}
+</div>
+</div>
+</div>
+</section>
+{% endblock %}

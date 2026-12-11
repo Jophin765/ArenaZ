@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container container--narrow">
+<div class="page-head">
+<p class="eyebrow">Team management</p>
+<h1 class="page-head__title">{{ title }}</h1>
+<p class="page-head__lead">Choose a name and a game. Team names must be unique inside the same game.</p>
+</div>
+<div class="panel panel--form">
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% include 'partials/form_fields.html' %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit">Save team</button>
+<a class="btn btn--ghost" href="{% url 'dashboard' %}">Cancel</a>
+</div>
+</form>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}{{ team.name }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="team-hero">
+<div class="team-hero__badge" aria-hidden="true">{{ team.name|slice:":2" }}</div>
+<div class="team-hero__body">
+<p class="eyebrow">{{ team.game.name }}</p>
+<h1 class="page-head__title">{{ team.name }}</h1>
+<div class="event-hero__meta">
+<span>Captain {{ team.captain.username }}</span>
+<span>{{ team.player_count }} of {{ team.game.team_size }} players</span>
+{% if team.is_eligible %}
+<span class="status status--approved">Roster ready</span>
+{% else %}
+<span class="status status--pending">Roster incomplete</span>
+{% endif %}
+</div>
+</div>
+{% if is_owner %}
+<div class="team-hero__actions">
+<a class="btn btn--ghost btn--sm" href="{% url 'team_edit' team.pk %}">Edit team</a>
+<a class="btn btn--danger btn--sm" href="{% url 'team_delete' team.pk %}">Delete team</a>
+</div>
+{% endif %}
+</div>
+
+<div class="detail-grid">
+<div class="stack">
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Roster</h2>
+<span class="panel__sub">{{ team.player_count }} of {{ team.game.team_size }} players</span>
+</div>
+<div class="meter"><span class="{% if team.is_full %}is-full{% endif %}" style="width: {% widthratio team.player_count team.game.team_size 100 %}%"></span></div>
+{% if players %}
+<ul class="roster">
+{% for player in players %}
+<li class="roster__row">
+<span class="roster__name">{{ player.in_game_name }}</span>
+<span class="roster__role">{% if forloop.first %}Captain{% else %}Player{% endif %}</span>
+{% if is_owner %}
+<span class="roster__actions">
+<a class="btn btn--ghost btn--sm" href="{% url 'player_edit' player.pk %}">Edit</a>
+<a class="btn btn--danger btn--sm" href="{% url 'player_delete' player.pk %}">Remove</a>
+</span>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No players yet</h3>
+<p class="empty__text">{% if is_owner %}Add {{ team.game.team_size }} players so the team can enter a tournament.{% else %}The captain has not added players yet.{% endif %}</p>
+</div>
+{% endif %}
+{% if is_owner %}
+<div class="btn-row mt-4">
+{% if team.is_full %}
+<span class="status status--approved">Roster full</span>
+{% else %}
+<a class="btn btn--primary btn--sm" href="{% url 'player_add' team.pk %}">Add player</a>
+{% endif %}
+</div>
+{% endif %}
+</div>
+
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Tournament entries</h2>
+<span class="panel__sub">{{ registrations|length }} total</span>
+</div>
+{% if registrations %}
+<div class="table-wrap">
+<table class="data-table">
+<thead>
+<tr><th scope="col">Tournament</th><th scope="col">Status</th><th scope="col">Entered</th></tr>
+</thead>
+<tbody>
+{% for registration in registrations %}
+<tr>
+<td data-label="Tournament"><a class="data-table__team" href="{% url 'tournament_detail' registration.tournament.pk %}">{{ registration.tournament.name }}</a></td>
+<td data-label="Status"><span class="status status--{{ registration.status }}">{{ registration.get_status_display }}</span></td>
+<td data-label="Entered">{{ registration.registered_at|date:"d M Y" }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="faint">This team has not entered a tournament yet.</p>
+{% endif %}
+</div>
+</div>
+
+<aside class="detail-side">
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Team details</h2>
+</div>
+<dl class="facts">
+<div class="facts__row"><dt>Game</dt><dd><a href="{% url 'game_detail' team.game.pk %}">{{ team.game.name }}</a></dd></div>
+<div class="facts__row"><dt>Squad size</dt><dd>{{ team.game.team_size }}</dd></div>
+<div class="facts__row"><dt>Captain</dt><dd>{{ team.captain.username }}</dd></div>
+<div class="facts__row"><dt>Created</dt><dd>{{ team.created_at|date:"d M Y" }}</dd></div>
+</dl>
+</div>
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Find a match</h2>
+</div>
+<p class="panel__text">A team can enter a tournament when the roster is complete and registration is open.</p>
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_list' %}">Browse tournaments</a>
+</div>
+</aside>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container container--narrow">
+<div class="page-head">
+<p class="eyebrow">Confirm removal</p>
+<h1 class="page-head__title">{{ title }}</h1>
+</div>
+<div class="panel panel--form">
+<p class="panel__text">Do you want to remove <strong>{{ object_name }}</strong>? This action cannot be undone.</p>
+{% if blocked %}
+<div class="notice notice--warning">This team is taking part in a tournament. Leave the tournament before you delete the team.</div>
+<a class="btn btn--ghost" href="{% url 'dashboard' %}">Back to dashboard</a>
+{% else %}
+<form method="post">
+{% csrf_token %}
+<div class="form__actions">
+<button class="btn btn--danger" type="submit">Confirm removal</button>
+<a class="btn btn--ghost" href="{% url 'dashboard' %}">Cancel</a>
+</div>
+</form>
+{% endif %}
+</div>
+</div>
+</div>
+{% endblock %}
