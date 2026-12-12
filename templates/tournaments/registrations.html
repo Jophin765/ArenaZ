@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page">
 <div class="container">
+<p class="crumb"><a href="{% url 'tournament_list' %}">&larr; Back to Tournaments</a><span aria-hidden="true">/</span><a href="{% url 'tournament_detail' tournament.pk %}">{{ tournament.name }}</a></p>
 <div class="page-head page-head--split">
 <div>
 <p class="eyebrow">{{ tournament.name }}</p>
@@ -31,7 +32,7 @@
 <li class="reg-row">
 <div class="reg-row__info">
 <a class="reg-row__name" href="{% url 'team_detail' registration.team.pk %}">{{ registration.team.name }}</a>
-<span class="reg-row__meta">Captain {{ registration.team.captain.username }} &middot; {{ registration.team.player_count }} of {{ tournament.game.team_size }} players &middot; {{ registration.registered_at|date:"d M Y H:i" }}</span>
+<span class="reg-row__meta">{% if tournament.is_individual %}Player{% else %}Captain{% endif %} {{ registration.team.display_name }} &middot; {{ registration.team.starting_count }} of {{ tournament.game.team_size }} starting players &middot; {{ registration.registered_at|date:"d M Y H:i" }}</span>
 </div>
 <span class="status status--{{ registration.status }}">{{ registration.get_status_display }}</span>
 {% if tournament.status == 'draft' or tournament.status == 'registration_open' %}

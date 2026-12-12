@@ -10,9 +10,10 @@
 <span class="game-hero__shade"></span>
 </div>
 <div class="game-hero__body">
+<p class="crumb"><a href="{% url 'game_list' %}">Games</a><span aria-hidden="true">/</span>{{ game.name }}</p>
 <p class="eyebrow">Game</p>
 <h1 class="page-head__title">{{ game.name }}</h1>
-<p class="page-head__lead">{{ game.team_size }} players per squad. {{ game.teams.count }} team{{ game.teams.count|pluralize }} and {{ game.tournaments.count }} tournament{{ game.tournaments.count|pluralize }} on ArenaZ.</p>
+<p class="page-head__lead">{% if game.is_individual %}Individual 1v1 competition.{% else %}{{ game.team_size }} players per squad.{% endif %} {{ game.teams.count }} team{{ game.teams.count|pluralize }} and {{ game.tournaments.count }} tournament{{ game.tournaments.count|pluralize }} on ArenaZ.</p>
 <div class="btn-row">
 <a class="btn btn--ghost btn--sm" href="{% url 'game_list' %}">All games</a>
 {% if user.is_authenticated %}
@@ -31,10 +32,10 @@
 <div class="team-grid">
 {% for team in teams %}
 <a class="team-card" href="{% url 'team_detail' team.pk %}">
-<span class="team-card__badge" aria-hidden="true">{{ team.name|slice:":2" }}</span>
+
 <span class="team-card__body">
 <span class="team-card__name">{{ team.name }}</span>
-<span class="team-card__meta">Captain {{ team.captain.username }} &middot; {{ team.player_count }} of {{ game.team_size }} players</span>
+<span class="team-card__meta">{{ team.roster_label }} {{ team.display_name }} &middot; {{ team.starting_count }} of {{ game.team_size }} starting players</span>
 </span>
 <span class="team-card__arrow" aria-hidden="true">&rarr;</span>
 </a>

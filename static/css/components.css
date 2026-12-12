@@ -1393,3 +1393,80 @@
 .standings-table td:first-child {
   width: 60px;
 }
+
+/* Upgrade additions: breadcrumb, demonstration label, lineup lock. */
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  font-size: .8rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.crumb a {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.crumb a:hover,
+.crumb a:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.demo-banner {
+  margin: 0 0 1.5rem;
+  padding: .85rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--orange);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: .85rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.roster__lock {
+  color: var(--faint);
+  font-size: .72rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.panel__title--sm {
+  font-size: 1rem;
+}
+
+.match__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+
+.match__action:hover,
+.match__action:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.form--compact {
+  gap: .6rem;
+  padding-top: .6rem;
+  border-top: 1px solid var(--line);
+  margin-top: .6rem;
+}
+
+.nav__link--sm {
+  font-size: .78rem;
+}

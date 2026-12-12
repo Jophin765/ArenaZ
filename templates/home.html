@@ -12,7 +12,7 @@
 <img class="hero__logo" src="{% static 'images/branding/logo.png' %}" alt="ArenaZ" width="1258" height="440">
 <h1 class="hero__title" id="hero-title">Lobby open.<br><span class="hero__title-accent">Game on.</span></h1>
 <p class="hero__sub">Driven by hunger. Defined by dominance.</p>
-<p class="hero__lead">Where the next match starts and champions riseZ</p>
+<p class="hero__lead">Where the next match starts and Champions RiseZ</p>
 <div class="hero__actions">
 <a class="btn btn--primary btn--lg" href="{% url 'tournament_list' %}">Explore tournaments</a>
 <a class="btn btn--ghost btn--lg" href="{% url 'game_list' %}">Browse games</a>
@@ -87,7 +87,7 @@
 <span class="game-card__media">
 {% if game.art %}<img src="{% static game.art %}" alt="{{ game.name }} artwork" loading="lazy">{% endif %}
 <span class="game-card__shade"></span>
-<span class="game-card__tag">{{ game.team_size }}v{{ game.team_size }}</span>
+<span class="game-card__tag">{% if game.is_individual %}1v1{% else %}{{ game.team_size }}v{{ game.team_size }}{% endif %}</span>
 </span>
 <span class="game-card__body">
 <span class="game-card__name">{{ game.name }}</span>
@@ -116,7 +116,7 @@
 <p class="eyebrow">Hall of champions</p>
 <h2 class="section__title" id="home-champions">Trophy room</h2>
 </div>
-<a class="link-arrow" href="{% url 'tournament_list' %}">All events <span aria-hidden="true">&rarr;</span></a>
+<a class="link-arrow" href="{% url 'champion_archive' %}">All champions ({{ champion_total }}) <span aria-hidden="true">&rarr;</span></a>
 </div>
 <div class="trophy-grid">
 {% for tournament in completed_tournaments %}
@@ -128,7 +128,7 @@
 <p class="eyebrow">{{ tournament.game.name }}</p>
 <h3 class="trophy-card__event">{{ tournament.name }}</h3>
 <p class="trophy-card__champion">{{ tournament.champion.name }}</p>
-<p class="trophy-card__meta">Champion &middot; {{ tournament.champion.player_count }} players</p>
+<p class="trophy-card__meta">Champion &middot; {{ tournament.champion.player_count }} player{{ tournament.champion.player_count|pluralize }} &middot; {{ tournament.created_at|date:"d M Y" }}</p>
 <div class="btn-row">
 <a class="btn btn--primary btn--sm" href="{% url 'standings' tournament.pk %}">Final standings</a>
 <a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Bracket</a>
@@ -154,10 +154,10 @@
 <div class="team-grid">
 {% for team in teams %}
 <a class="team-card" href="{% url 'team_detail' team.pk %}">
-<span class="team-card__badge" aria-hidden="true">{{ team.name|slice:":2" }}</span>
+
 <span class="team-card__body">
 <span class="team-card__name">{{ team.name }}</span>
-<span class="team-card__meta">{{ team.game.name }} &middot; {{ team.player_count }} of {{ team.game.team_size }} players</span>
+<span class="team-card__meta">{{ team.game.name }} &middot; {{ team.starting_count }} of {{ team.game.team_size }} starting players</span>
 </span>
 <span class="team-card__arrow" aria-hidden="true">&rarr;</span>
 </a>
@@ -177,8 +177,8 @@
 <div class="container">
 <div class="cta">
 <div>
-<h2 class="cta__title">Your bracket is waiting.</h2>
-<p class="cta__text">Captains, build your squad and enter the next event. Organizers, open the desk and run the bracket.</p>
+<h2 class="cta__title">Step into the ring.</h2>
+<p class="cta__text">Captains, gather your crew and enter the next clash and return as Champions Of the Day On ArenaZ.</p>
 </div>
 <div class="cta__actions">
 {% if user.is_authenticated %}

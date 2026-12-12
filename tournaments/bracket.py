@@ -1,3 +1,4 @@
+import json
 import math
 
 from django.db import transaction
@@ -12,6 +13,13 @@ def next_power_of_two(value):
     while size < value:
         size *= 2
     return size
+
+
+def lineup_snapshot(team):
+    if team is None:
+        return ''
+    names = list(team.starting_players.values_list('in_game_name', flat=True))
+    return json.dumps(names)
 
 
 def advance_winner(match, winner):
@@ -114,6 +122,8 @@ def record_result(match, score_a, score_b, tiebreak_team=None, tiebreak_note='')
         raise ValueError('This match already has a result.')
     if match.status == Match.BYE:
         raise ValueError('A bye match does not take a score.')
+    if match.status == Match.PENDING:
+        raise ValueError('The match is not ready. Both teams must be known first.')
     if match.team_a is None or match.team_b is None:
         raise ValueError('Both teams must be known before you enter a score.')
 
@@ -144,6 +154,20 @@ def record_result(match, score_a, score_b, tiebreak_team=None, tiebreak_note='')
         match.winner = winner
         match.status = Match.COMPLETED
         match.tiebreak_note = note
-        match.save(update_fields=['score_a', 'score_b', 'winner', 'status', 'tiebreak_note'])
+        if not match.lineup_a:
+            match.lineup_a = lineup_snapshot(match.team_a)
+        if not match.lineup_b:
+            match.lineup_b = lineup_snapshot(match.team_b)
+        match.save(
+            update_fields=[
+                'score_a',
+                'score_b',
+                'winner',
+                'status',
+                'tiebreak_note',
+                'lineup_a',
+                'lineup_b',
+            ],
+        )
         advance_winner(match, winner)
     return match

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Account settings | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container container--narrow">
+<div class="page-head">
+<p class="eyebrow">Account</p>
+<h1 class="page-head__title">Settings</h1>
+<p class="page-head__lead">Change your display name and your password. The display name appears on your team roster.</p>
+</div>
+<div class="panel panel--form">
+<div class="panel__head">
+<h2 class="panel__title">Display name</h2>
+<span class="panel__sub">{{ user.username }}</span>
+</div>
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% with form=profile_form %}{% include 'partials/form_fields.html' %}{% endwith %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit" name="save_profile" value="1">Save display name</button>
+</div>
+</form>
+</div>
+<div class="panel panel--form mt-6">
+<div class="panel__head">
+<h2 class="panel__title">Password</h2>
+</div>
+<form class="form" method="post" novalidate>
+{% csrf_token %}
+{% with form=password_form %}{% include 'partials/form_fields.html' %}{% endwith %}
+<div class="form__actions">
+<button class="btn btn--primary" type="submit" name="save_password" value="1">Change password</button>
+</div>
+</form>
+</div>
+</div>
+</div>
+{% endblock %}

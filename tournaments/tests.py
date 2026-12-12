@@ -58,7 +58,7 @@ def add_approved_teams(tournament, count):
 class RegistrationViewTests(TestCase):
     def setUp(self):
         self.game = Game.objects.create(name='Valorant Test', team_size=2)
-        self.other_game = Game.objects.create(name='Dota 2', team_size=2)
+        self.other_game = Game.objects.create(name='Dota 2 Test', team_size=2)
         self.organizer = create_organizer()
         self.captain = create_captain('captain')
         self.tournament = create_tournament(
@@ -444,6 +444,48 @@ class PageTests(TestCase):
             self.client.get(reverse('register_team', args=[self.tournament.pk])).status_code,
             200,
         )
+
+
+class ChampionArchiveTests(TestCase):
+    def setUp(self):
+        self.game = Game.objects.create(name='Valorant Test', team_size=2)
+        self.organizer = create_organizer()
+        self.captain = create_captain('captain')
+        self.team = create_team(self.captain, self.game, 'Alpha')
+        self.champion_event = create_tournament(
+            self.organizer,
+            self.game,
+            name='Finished cup',
+            status=Tournament.COMPLETED,
+        )
+        self.champion_event.champion = self.team
+        self.champion_event.save()
+        self.championless_event = create_tournament(
+            self.organizer,
+            self.game,
+            name='Empty cup',
+            status=Tournament.COMPLETED,
+        )
+        self.live_event = create_tournament(
+            self.organizer,
+            self.game,
+            name='Live cup',
+            status=Tournament.ONGOING,
+        )
+        self.live_event.champion = self.team
+        self.live_event.save()
+
+    def test_archive_lists_only_completed_champions(self):
+        response = self.client.get(reverse('champion_archive'))
+        self.assertEqual(response.status_code, 200)
+        tournaments = list(response.context['tournaments'])
+        self.assertIn(self.champion_event, tournaments)
+        self.assertNotIn(self.championless_event, tournaments)
+        self.assertNotIn(self.live_event, tournaments)
+
+    def test_home_links_to_full_archive(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, reverse('champion_archive'))
 
 
 class MatchResultTests(TestCase):

@@ -3,10 +3,11 @@
 {% block content %}
 <div class="page">
 <div class="container container--narrow">
+<p class="crumb"><a href="{% url 'tournament_list' %}">&larr; Back to Tournaments</a><span aria-hidden="true">/</span><a href="{% url 'tournament_detail' tournament.pk %}">{{ tournament.name }}</a></p>
 <div class="page-head">
 <p class="eyebrow">{{ tournament.name }}</p>
 <h1 class="page-head__title">Register a team</h1>
-<p class="page-head__lead">Choose a {{ tournament.game.name }} team with a full roster of {{ tournament.game.team_size }} players. The organizer must approve the request.</p>
+<p class="page-head__lead">Choose a {{ tournament.game.name }} team with {{ tournament.game.team_size }} starting player{{ tournament.game.team_size|pluralize }}. The organizer must approve the request.</p>
 </div>
 <div class="panel panel--form">
 <form class="form" method="post" novalidate>

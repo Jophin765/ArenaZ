@@ -23,7 +23,6 @@
   opacity: 0.55;
   filter: saturate(0.85) contrast(1.05) brightness(0.6);
   transform: scale(1.04);
-  animation: hero-drift 26s ease-in-out infinite alternate;
 }
 
 .hero__backdrop::before {
@@ -175,15 +174,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes hero-drift {
-  from {
-    transform: scale(1.04) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.1) translate3d(-1.5%, -1.5%, 0);
   }
 }
 
@@ -348,6 +338,48 @@
 .trophy-card .eyebrow,
 .champion .eyebrow {
   margin-bottom: 0.5rem;
+}
+
+.trophy-grid--archive {
+  margin-top: 0.5rem;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 2.5rem;
+}
+
+.pagination__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line);
+  background: rgba(20, 15, 10, 0.7);
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+a.pagination__link:hover {
+  border-color: rgba(255, 159, 26, 0.55);
+  background: rgba(43, 30, 18, 0.8);
+  color: var(--gold);
+}
+
+.pagination__link.is-current {
+  border-color: var(--gold);
+  background: rgba(255, 196, 0, 0.12);
+  color: var(--gold);
 }
 
 @media (max-width: 900px) {

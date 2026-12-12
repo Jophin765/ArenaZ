@@ -13,4 +13,5 @@ urlpatterns = [
     path('<int:pk>/edit/', views.team_edit, name='team_edit'),
     path('<int:pk>/delete/', views.team_delete, name='team_delete'),
     path('<int:pk>/players/add/', views.player_add, name='player_add'),
+    path('<int:pk>/substitute/<int:match_pk>/', views.substitution_request, name='substitution_request'),
 ]

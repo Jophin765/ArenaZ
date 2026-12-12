@@ -83,6 +83,24 @@
 <aside class="detail-side">
 <div class="panel">
 <div class="panel__head">
+<h2 class="panel__title">Teams needing a roster</h2>
+<span class="panel__sub">{{ incomplete_teams|length }} of {{ teams|length }}</span>
+</div>
+{% if incomplete_teams %}
+<ul class="match-list">
+{% for team in incomplete_teams %}
+<li class="match-list__item">
+<a class="match-list__teams" href="{% url 'team_detail' team.pk %}">{{ team.name }}</a>
+<span class="match-list__meta">{{ team.game.name }} &middot; {{ team.starting_total }} of {{ team.game.team_size }} starting players{% if team.substitute_total > 1 %} &middot; too many substitutes{% endif %}</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="faint">Every team has a complete starting lineup.</p>
+{% endif %}
+</div>
+<div class="panel">
+<div class="panel__head">
 <h2 class="panel__title">Match activity</h2>
 </div>
 {% if recent_matches %}

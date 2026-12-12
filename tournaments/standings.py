@@ -11,7 +11,12 @@ def ordinal(number):
     return f'{number}{suffix}'
 
 
-def placement_band(lowest):
+def placement_band(lowest, total_participants):
+    """Calculate placement range based on actual participants, not bracket capacity.
+    
+    Uses actual participant count to determine placement ranges.
+    Example: 12 participants -> 9th-12th, not 9th-16th.
+    """
     if lowest == 1:
         return 1, 1, 'Champion'
     if lowest == 2:
@@ -20,11 +25,13 @@ def placement_band(lowest):
         return 3, 4, '3rd-4th'
     if lowest <= 8:
         return 5, 8, '5th-8th'
-    if lowest <= 16:
-        return 9, 16, '9th-16th'
-    if lowest <= 32:
-        return 17, 32, '17th-32nd'
-    return lowest, lowest, ordinal(lowest)
+    # Use actual participants, not bracket capacity
+    high = min(lowest * 2 - 1, total_participants)
+    if high <= 16:
+        return 9, high, f'9th-{ordinal(high)}'
+    if high <= 32:
+        return 17, high, f'17th-{ordinal(high)}'
+    return lowest, highest, ordinal(lowest)
 
 
 def earned_points(tournament, exclude_match=None):
@@ -90,6 +97,8 @@ def compute_standings(tournament):
         if prior is None or match.round_number > prior:
             rows[loser_id]['eliminated_round'] = match.round_number
 
+    total_participants = len(rows)
+    
     final = tournament.status == Tournament.COMPLETED and tournament.champion_id is not None
     standings = []
     for row in rows.values():
@@ -97,7 +106,10 @@ def compute_standings(tournament):
             row['placement_low'] = 1
             row['placement'] = 'Champion'
         elif row['eliminated_round'] and highest:
-            low, high, text = placement_band(2 ** (highest - row['eliminated_round']) + 1)
+            # Use bracket-based calculation for placement band start
+            # This gives the standard tournament placement (9th, 5th, 3rd, 2nd)
+            band_start = 2 ** (highest - row['eliminated_round']) + 1
+            low, high, text = placement_band(band_start, total_participants)
             row['placement_low'] = low
             row['placement'] = text if final else 'Eliminated'
         else:

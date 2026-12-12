@@ -4,9 +4,10 @@
 {% block content %}
 <div class="page bracket-page">
 <div class="container">
+<p class="crumb"><a href="{% url 'tournament_list' %}">&larr; Back to Tournaments</a><span aria-hidden="true">/</span><a href="{% url 'tournament_detail' tournament.pk %}">{{ tournament.name }}</a></p>
 <div class="page-head page-head--split">
 <div>
-<p class="eyebrow">{{ tournament.game.name }} &middot; Single elimination</p>
+<p class="eyebrow">{{ tournament.game.name }} &middot; {{ tournament.format_label }}{% if tournament.is_free %} &middot; Free entry{% endif %}</p>
 <h1 class="page-head__title">{{ tournament.name }}</h1>
 <div class="event-hero__meta">
 <span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
@@ -51,9 +52,13 @@
 <span class="match__score">{% if match.score_b is not None %}{{ match.score_b }}{% else %}&ndash;{% endif %}</span>
 </div>
 {% if match.tiebreak_note %}<p class="match__note">{{ match.tiebreak_note }}</p>{% endif %}
+{% if match.lineup_a_names %}<p class="match__note">Lineup: {{ match.lineup_a_names|join:", " }}{% if match.lineup_b_names %} vs {{ match.lineup_b_names|join:", " }}{% endif %}</p>{% endif %}
 <div class="match__foot">
 <span>{% if match.winner %}Winner: {{ match.winner.name }}{% else %}Winner pending{% endif %}</span>
-{% if match.status == 'ready' and is_owner %}
+{% if is_owner and match.status == 'ready' %}
+<form method="post" action="{% url 'start_match' match.pk %}">{% csrf_token %}<button class="match__action" type="submit">Start match</button></form>
+{% endif %}
+{% if is_owner and match.status == 'ready' or is_owner and match.status == 'started' %}
 <a href="{% url 'enter_result' match.pk %}">Enter result</a>
 {% endif %}
 </div>

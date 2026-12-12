@@ -6,7 +6,7 @@
 <div class="page-head">
 <p class="eyebrow">{{ team.name }} roster</p>
 <h1 class="page-head__title">{{ title }}</h1>
-<p class="page-head__lead">Enter the in-game name exactly as it appears in competition. Names must be unique inside the team.</p>
+<p class="page-head__lead">Enter the in-game name exactly as it appears in competition. Names must be unique inside the team. This game allows {{ team.game.team_size }} starting player{{ team.game.team_size|pluralize }} and one optional substitute.</p>
 </div>
 <div class="panel panel--form">
 <form class="form" method="post" novalidate>

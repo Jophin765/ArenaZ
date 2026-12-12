@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Champions archive | ArenaZ{% endblock %}
+{% block content %}
+<div class="page">
+<div class="container">
+<div class="page-head page-head--split">
+<div>
+<p class="eyebrow">Hall of champions</p>
+<h1 class="page-head__title">Champions archive</h1>
+<p class="page-head__lead">Every completed ArenaZ tournament and the team that took the title.</p>
+<p class="page-head__support">{{ total }} champion{{ total|pluralize }} recorded from completed events.</p>
+</div>
+<div class="page-head__aside">
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_list' %}">All tournaments</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'team_list' %}">Teams</a>
+</div>
+</div>
+
+{% if tournaments %}
+<div class="trophy-grid trophy-grid--archive">
+{% for tournament in tournaments %}
+<article class="trophy-card">
+<div class="trophy-card__art">
+<img src="{% static 'images/branding/trophy.jpg' %}" alt="Championship trophy" loading="lazy">
+</div>
+<div class="trophy-card__body">
+<p class="eyebrow">{{ tournament.game.name }}</p>
+<h2 class="trophy-card__event">{{ tournament.name }}</h2>
+<p class="trophy-card__champion">{{ tournament.champion.name }}</p>
+<p class="trophy-card__meta">Champion &middot; {{ tournament.champion.player_count }} player{{ tournament.champion.player_count|pluralize }}</p>
+<p class="trophy-card__meta">Completed &middot; {{ tournament.created_at|date:"d M Y" }}</p>
+<div class="btn-row">
+<a class="btn btn--primary btn--sm" href="{% url 'standings' tournament.pk %}">Final standings</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'bracket' tournament.pk %}">Bracket</a>
+</div>
+</div>
+</article>
+{% endfor %}
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Champions archive pages">
+{% if page_obj.has_previous %}
+<a class="pagination__link" href="?page={{ page_obj.previous_page_number }}" rel="prev">Previous</a>
+{% endif %}
+{% for number in page_obj.paginator.page_range %}
+{% if number == page_obj.number %}
+<span class="pagination__link is-current" aria-current="page">{{ number }}</span>
+{% else %}
+<a class="pagination__link" href="?page={{ number }}">{{ number }}</a>
+{% endif %}
+{% endfor %}
+{% if page_obj.has_next %}
+<a class="pagination__link" href="?page={{ page_obj.next_page_number }}" rel="next">Next</a>
+{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty">
+<h2 class="empty__title">No champions yet</h2>
+<p class="empty__text">The archive opens when a tournament finishes and the organizer records its final result.</p>
+<a class="btn btn--ghost btn--sm" href="{% url 'tournament_list' %}">Browse tournaments</a>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

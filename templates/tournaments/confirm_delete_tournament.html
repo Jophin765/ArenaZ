@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Delete Tournament | ArenaZ{% endblock %}
+{% block content %}
+<section class="page">
+<div class="container">
+<div class="page-head">
+<div>
+<p class="eyebrow">Delete tournament</p>
+<h1 class="page-head__title">Delete {{ tournament.name }}</h1>
+</div>
+</div>
+
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Confirm deletion</h2>
+</div>
+<div class="panel__body">
+<p>Are you sure you want to delete the tournament <strong>{{ tournament.name }}</strong>?</p>
+<p><strong>This will permanently remove:</strong></p>
+<ul>
+<li>The tournament and its bracket</li>
+<li>All registrations for this tournament</li>
+<li>All match results and history</li>
+<li>Any champion data associated with this tournament</li>
+</ul>
+<p>This action cannot be undone.</p>
+</div>
+</div>
+
+<form method="post" action="{% url 'tournament_delete' tournament.pk %}" style="margin-top: 20px;">
+{% csrf_token %}
+<div style="display: flex; gap: 10px;">
+<button class="btn btn--danger" type="submit">Delete Tournament</button>
+<a class="btn btn--ghost" href="{% url 'tournament_detail' tournament.pk %}">Cancel</a>
+</div>
+</form>
+
+{% if tournament.can_delete %}
+<p class="muted" style="margin-top: 20px; font-size: 0.9em;">
+Deletion is allowed because the bracket has not started yet.
+</p>
+{% else %}
+<p class="muted" style="margin-top: 20px; font-size: 0.9em;">
+Deletion is not possible because the bracket has started or the tournament is completed.
+</p>
+{% endif %}
+</div>
+</section>
+{% endblock %}

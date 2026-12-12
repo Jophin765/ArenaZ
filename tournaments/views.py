@@ -1,25 +1,59 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.decorators import captain_required, organizer_required
 from teams.models import Team
 
-from .bracket import generate_bracket, record_result
+from .bracket import generate_bracket, lineup_snapshot, record_result
 from .forms import MatchResultForm, RegistrationForm, TournamentForm
 from .models import Match, Registration, Tournament
 from .standings import compute_standings, earned_points
 
 
+def public_tournament_or_404(request, pk):
+    tournament = get_object_or_404(
+        Tournament.objects.select_related('game', 'champion'),
+        pk=pk,
+    )
+    if tournament.is_demonstration:
+        raise Http404('No tournament found for this address.')
+    return tournament
+
+
 def tournament_list(request):
-    tournaments = Tournament.objects.select_related('game', 'champion').all()
+    tournaments = Tournament.objects.public().select_related('game', 'champion').all()
     return render(request, 'tournaments/tournament_list.html', {'tournaments': tournaments})
 
 
+def champion_archive(request):
+    champions = (
+        Tournament.objects.public().filter(
+            status=Tournament.COMPLETED,
+            champion__isnull=False,
+        )
+        .select_related('game', 'champion')
+        .prefetch_related('champion__players')
+        .order_by('-created_at')
+    )
+    paginator = Paginator(champions, 9)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(
+        request,
+        'tournaments/champion_archive.html',
+        {'page_obj': page_obj, 'tournaments': page_obj, 'total': paginator.count},
+    )
+
+
 def tournament_detail(request, pk):
-    tournament = get_object_or_404(Tournament.objects.select_related('game', 'champion'), pk=pk)
+    tournament = public_tournament_or_404(request, pk)
     registrations = tournament.registrations.select_related('team').order_by('registered_at')
-    approved = registrations.filter(status=Registration.APPROVED)
+    approved = registrations.filter(status=Registration.APPROVED).select_related(
+        'team',
+        'team__captain',
+    )
     results = (
         tournament.matches.filter(status=Match.COMPLETED)
         .select_related('team_a', 'team_b', 'winner')
@@ -33,7 +67,11 @@ def tournament_detail(request, pk):
             tournament.status == Tournament.REGISTRATION_OPEN
             and not tournament.is_full
             and not own_team_registered
-            and Team.objects.filter(captain=request.user, game=tournament.game).exists()
+            and Team.objects.filter(
+                captain=request.user,
+                game=tournament.game,
+                players__is_substitute=False,
+            ).exists()
         )
     return render(
         request,
@@ -53,8 +91,13 @@ def tournament_detail(request, pk):
 
 def get_owned_tournament(request, pk):
     tournament = get_object_or_404(Tournament, pk=pk)
+    if tournament.is_demonstration:
+        raise Http404('No tournament found for this address.')
     if tournament.organizer_id != request.user.id and not request.user.is_superuser:
         raise PermissionDenied
+    if not tournament.can_delete:
+        messages.error(request, 'This tournament cannot be deleted because the bracket has started.')
+        return redirect('tournament_detail', pk=tournament.pk)
     return tournament
 
 
@@ -80,6 +123,9 @@ def tournament_edit(request, pk):
     if tournament.has_bracket:
         messages.error(request, 'You cannot edit a tournament that has a bracket.')
         return redirect('tournament_detail', pk=tournament.pk)
+    if not tournament.can_delete:
+        messages.error(request, 'You cannot edit a tournament that has a bracket.')
+        return redirect('tournament_detail', pk=tournament.pk)
     form = TournamentForm(request.POST or None, instance=tournament)
     if request.method == 'POST' and form.is_valid():
         form.save()
@@ -90,6 +136,28 @@ def tournament_edit(request, pk):
         'tournaments/tournament_form.html',
         {'form': form, 'title': 'Edit tournament'},
     )
+
+
+@organizer_required
+def tournament_delete(request, pk):
+    tournament = get_object_or_404(Tournament, pk=pk)
+    if tournament.is_demonstration:
+        raise Http404('No tournament found for this address.')
+    if tournament.organizer_id != request.user.id and not request.user.is_superuser:
+        raise PermissionDenied
+    if not tournament.can_delete:
+        messages.error(request, 'This tournament cannot be deleted because the bracket has started or the tournament is completed.')
+        return redirect('tournament_detail', pk=tournament.pk)
+    if request.method == 'POST':
+        # Double-check can_delete in case bracket was generated after confirmation page was opened
+        if not tournament.can_delete:
+            messages.error(request, 'This tournament cannot be deleted. The bracket has started.')
+            return redirect('tournament_detail', pk=tournament.pk)
+        with transaction.atomic():
+            tournament.delete()
+        messages.success(request, 'Tournament deleted.')
+        return redirect('tournament_list')
+    return render(request, 'tournaments/confirm_delete_tournament.html', {'tournament': tournament})
 
 
 @organizer_required
@@ -152,6 +220,11 @@ def approve_registration(request, pk):
             messages.error(request, 'You cannot change registrations after registration closes.')
         elif registration.status == Registration.APPROVED:
             messages.error(request, 'This registration is already approved.')
+        elif not registration.team.is_eligible():
+            messages.error(
+                request,
+                'This team does not meet the roster requirement of the game.',
+            )
         elif tournament.is_full:
             messages.error(request, 'The tournament is full.')
         else:
@@ -177,7 +250,7 @@ def reject_registration(request, pk):
 
 @captain_required
 def register_team(request, pk):
-    tournament = get_object_or_404(Tournament.objects.select_related('game'), pk=pk)
+    tournament = public_tournament_or_404(request, pk)
     if tournament.status != Tournament.REGISTRATION_OPEN:
         messages.error(request, 'Registration is not open for this tournament.')
         return redirect('tournament_detail', pk=tournament.pk)
@@ -189,10 +262,12 @@ def register_team(request, pk):
             messages.error(request, 'You can register only your own team.')
         elif team.game_id != tournament.game_id:
             messages.error(request, 'The team must play the same game as the tournament.')
+        elif team.substitute_count > 1:
+            messages.error(request, 'A team can have only one substitute.')
         elif not team.is_eligible():
             messages.error(
                 request,
-                f'This team needs exactly {tournament.game.team_size} players to register.',
+                f'This team needs exactly {tournament.game.team_size} starting players to register.',
             )
         elif tournament.is_full:
             messages.error(request, 'The tournament is full.')
@@ -223,7 +298,7 @@ def generate_tournament_bracket(request, pk):
 
 
 def bracket(request, pk):
-    tournament = get_object_or_404(Tournament.objects.select_related('game', 'champion'), pk=pk)
+    tournament = public_tournament_or_404(request, pk)
     matches = tournament.matches.select_related('team_a', 'team_b', 'winner').order_by(
         'round_number',
         'match_number',
@@ -259,11 +334,35 @@ def bracket(request, pk):
     )
 
 
-def standings(request, pk):
-    tournament = get_object_or_404(
-        Tournament.objects.select_related('game', 'champion'),
+@organizer_required
+def start_match(request, pk):
+    match = get_object_or_404(
+        Match.objects.select_related('tournament', 'team_a', 'team_b'),
         pk=pk,
     )
+    if match.tournament.is_demonstration:
+        raise Http404('No match found for this address.')
+    if match.tournament.organizer_id != request.user.id and not request.user.is_superuser:
+        raise PermissionDenied
+    if request.method == 'POST':
+        if match.status != Match.READY:
+            messages.error(request, 'Only a ready match can start.')
+        elif match.team_a is None or match.team_b is None:
+            messages.error(request, 'Both teams must be known before the match starts.')
+        else:
+            match.status = Match.STARTED
+            match.lineup_a = lineup_snapshot(match.team_a)
+            match.lineup_b = lineup_snapshot(match.team_b)
+            match.save(update_fields=['status', 'lineup_a', 'lineup_b'])
+            messages.success(
+                request,
+                'Match started. The lineups are locked and substitutions are closed.',
+            )
+    return redirect('bracket', pk=match.tournament_id)
+
+
+def standings(request, pk):
+    tournament = public_tournament_or_404(request, pk)
     return render(
         request,
         'tournaments/standings.html',
@@ -277,6 +376,8 @@ def enter_result(request, pk):
         Match.objects.select_related('tournament', 'team_a', 'team_b'),
         pk=pk,
     )
+    if match.tournament.is_demonstration:
+        raise Http404('No match found for this address.')
     if match.tournament.organizer_id != request.user.id and not request.user.is_superuser:
         raise PermissionDenied
     if match.status in (Match.COMPLETED, Match.BYE):

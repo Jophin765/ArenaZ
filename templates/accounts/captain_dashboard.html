@@ -11,6 +11,7 @@
 <div class="page-head__aside">
 <a class="btn btn--primary btn--sm" href="{% url 'team_create' %}">Create team</a>
 <a class="btn btn--ghost btn--sm" href="{% url 'tournament_list' %}">Find a tournament</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'account_settings' %}">Account settings</a>
 </div>
 </div>
 
@@ -44,13 +45,13 @@
 <ul class="team-rows">
 {% for team in teams %}
 <li class="team-row">
-<span class="team-card__badge" aria-hidden="true">{{ team.name|slice:":2" }}</span>
+
 <span class="team-row__info">
 <a class="team-row__name" href="{% url 'team_detail' team.pk %}">{{ team.name }}</a>
-<span class="team-row__meta">{{ team.game.name }} &middot; {{ team.player_total }} of {{ team.game.team_size }} players</span>
+<span class="team-row__meta">{{ team.game.name }} &middot; {{ team.starting_total }} of {{ team.game.team_size }} starting players{% if team.substitute_total %} &middot; substitute ready{% endif %}</span>
 </span>
-<span class="status {% if team.player_total == team.game.team_size %}status--approved{% else %}status--pending{% endif %}">
-{% if team.player_total == team.game.team_size %}Ready{% else %}Incomplete{% endif %}
+<span class="status {% if team.starting_total == team.game.team_size and team.substitute_total <= 1 %}status--approved{% else %}status--pending{% endif %}">
+{% if team.starting_total == team.game.team_size and team.substitute_total <= 1 %}Ready{% else %}Incomplete{% endif %}
 </span>
 <span class="team-row__actions">
 <a class="btn btn--ghost btn--sm" href="{% url 'team_edit' team.pk %}">Edit</a>
@@ -100,6 +101,24 @@
 <aside class="detail-side">
 <div class="panel">
 <div class="panel__head">
+<h2 class="panel__title">Recent substitutions</h2>
+<span class="panel__sub">{{ substitutions|length }}</span>
+</div>
+{% if substitutions %}
+<ul class="match-list">
+{% for item in substitutions %}
+<li class="match-list__item">
+<span class="match-list__teams">{{ item.player_in.in_game_name }} replaced {{ item.player_out.in_game_name }}</span>
+<span class="match-list__meta">{{ item.team.name }}{% if item.match %} &middot; {{ item.match.tournament.name }} round {{ item.match.round_number }}{% endif %}</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="faint">No substitution yet. A captain can swap the substitute in before a match starts.</p>
+{% endif %}
+</div>
+<div class="panel">
+<div class="panel__head">
 <h2 class="panel__title">Upcoming matches</h2>
 <span class="panel__sub">{{ upcoming_matches|length }}</span>
 </div>
@@ -108,7 +127,7 @@
 {% for match in upcoming_matches %}
 <li class="match-list__item">
 <a class="match-list__teams" href="{% url 'bracket' match.tournament.pk %}">{{ match.team_a.name }} vs {{ match.team_b.name }}</a>
-<span class="match-list__meta">{{ match.tournament.name }} &middot; Round {{ match.round_number }}</span>
+<span class="match-list__meta">{{ match.tournament.name }} &middot; Round {{ match.round_number }} &middot; {{ match.get_status_display }}</span>
 </li>
 {% endfor %}
 </ul>

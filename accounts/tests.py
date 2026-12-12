@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +13,7 @@ from .models import Profile
 class SignupTests(TestCase):
     def signup(self, username='newcaptain', email='cap@example.com', extra=None):
         data = {
+            'display_name': username.title(),
             'username': username,
             'email': email,
             'password1': 'StrongPass123',
@@ -139,3 +142,72 @@ class DashboardContextTests(TestCase):
         self.client.login(username='captain', password='StrongPass123')
         response = self.client.get(reverse('captain_dashboard'))
         self.assertEqual(list(response.context['teams']), [self.team])
+
+
+class NavigationActiveStateTests(TestCase):
+    def setUp(self):
+        self.captain = User.objects.create_user(username='navcaptain', password='StrongPass123')
+        self.captain.profile.role = Profile.CAPTAIN
+        self.captain.profile.save()
+        self.organizer = User.objects.create_user(username='navorg', password='StrongPass123')
+        self.organizer.profile.role = Profile.ORGANIZER
+        self.organizer.profile.save()
+        self.game = Game.objects.create(name='Nav Game', team_size=2)
+        self.team = Team.objects.create(name='NavTeam', game=self.game, captain=self.captain)
+        self.tournament = Tournament.objects.create(
+            name='NavCup', game=self.game, organizer=self.organizer,
+            maximum_teams=4, status=Tournament.DRAFT,
+        )
+
+    def _active_label(self, html):
+        m = re.search(r'class="nav__link[^"]*\bis-active\b[^"]*"[^>]*>([^<]+)</a>', html)
+        return m.group(1).strip() if m else None
+
+    def test_settings_page_activates_settings_only(self):
+        self.client.login(username='navcaptain', password='StrongPass123')
+        response = self.client.get(reverse('account_settings'))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertEqual(self._active_label(html), 'Settings')
+        self.assertEqual(html.count('is-active'), 1)
+
+    def test_dashboard_pages_activate_dashboard_only(self):
+        self.client.force_login(self.captain)
+        response = self.client.get(reverse('captain_dashboard'), follow=True)
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertEqual(self._active_label(html), 'Dashboard')
+        self.assertEqual(html.count('is-active'), 1)
+        self.client.logout()
+        self.client.force_login(self.organizer)
+        response = self.client.get(reverse('organizer_dashboard'))
+        html = response.content.decode()
+        self.assertEqual(self._active_label(html), 'Dashboard')
+        self.assertEqual(html.count('is-active'), 1)
+
+    def test_public_pages_activate_correct_item(self):
+        checks = [
+            (reverse('home'), 'Home'),
+            (reverse('game_list'), 'Games'),
+            (reverse('game_detail', args=[self.game.pk]), 'Games'),
+            (reverse('team_list'), 'Teams'),
+            (reverse('team_detail', args=[self.team.pk]), 'Teams'),
+            (reverse('tournament_list'), 'Tournaments'),
+            (reverse('tournament_detail', args=[self.tournament.pk]), 'Tournaments'),
+            (reverse('champion_archive'), 'Champions'),
+        ]
+        for url, expected in checks:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                self.assertEqual(self._active_label(html), expected)
+                self.assertEqual(html.count('is-active'), 1)
+
+    def test_login_and_signup_have_no_false_active(self):
+        for name in ('login', 'signup'):
+            with self.subTest(url_name=name):
+                response = self.client.get(reverse(name))
+                self.assertEqual(response.status_code, 200)
+                self.assertIsNone(self._active_label(response.content.decode()))
+

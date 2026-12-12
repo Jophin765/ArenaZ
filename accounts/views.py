@@ -1,44 +1,53 @@
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 
-from teams.models import Game, Team
-from tournaments.models import Match, Registration, Tournament
+from teams.models import Game, Player, Team, game_order_key
+from tournaments.models import Match, Registration, Substitution, Tournament
 
 from .decorators import captain_required, organizer_required
-from .forms import SignupForm
+from .forms import ProfileForm, SignupForm
 from .models import is_organizer
+from .password_forms import PasswordChangeForm
 
 
 def home(request):
     open_tournaments = list(
-        Tournament.objects.filter(status=Tournament.REGISTRATION_OPEN)
+        Tournament.objects.public()
+        .filter(status=Tournament.REGISTRATION_OPEN)
         .select_related('game', 'organizer', 'champion')
         .order_by('-created_at')[:3]
     )
     if len(open_tournaments) < 3:
         extra = (
-            Tournament.objects.exclude(status=Tournament.DRAFT)
+            Tournament.objects.public()
+            .exclude(status=Tournament.DRAFT)
             .exclude(pk__in=[item.pk for item in open_tournaments])
             .select_related('game', 'organizer', 'champion')
             .order_by('-created_at')[: 3 - len(open_tournaments)]
         )
         open_tournaments += list(extra)
     teams = Team.objects.select_related('game').prefetch_related('players').order_by('-created_at')[:6]
-    preferred = {'valorant': 0, 'pubg': 1, 'call of duty': 2, 'league of legends': 3}
     games = list(
         Game.objects.annotate(
             team_total=Count('teams', distinct=True),
-            tournament_total=Count('tournaments', distinct=True),
+            tournament_total=Count(
+                'tournaments',
+                distinct=True,
+                filter=Q(tournaments__is_demonstration=False),
+            ),
         )
     )
-    games.sort(key=lambda game: (preferred.get(game.name.lower(), 99), game.name.lower()))
+    games.sort(key=lambda game: game_order_key(game.name))
+    completed_query = Tournament.objects.public().filter(
+        status=Tournament.COMPLETED,
+        champion__isnull=False,
+    )
     completed = (
-        Tournament.objects.filter(status=Tournament.COMPLETED, champion__isnull=False)
-        .select_related('game', 'champion')
+        completed_query.select_related('game', 'champion')
         .prefetch_related('champion__players')
         .order_by('-created_at')[:3]
     )
@@ -50,7 +59,10 @@ def home(request):
             'teams': teams,
             'games': games,
             'completed_tournaments': completed,
-            'open_total': Tournament.objects.filter(status=Tournament.REGISTRATION_OPEN).count(),
+            'champion_total': completed_query.count(),
+            'open_total': Tournament.objects.public()
+            .filter(status=Tournament.REGISTRATION_OPEN)
+            .count(),
             'team_total': Team.objects.count(),
         },
     )
@@ -63,7 +75,7 @@ def signup_view(request):
     if request.method == 'POST' and form.is_valid():
         user = form.save()
         login(request, user)
-        messages.success(request, 'Your account is ready.')
+        messages.success(request, 'Your account is ready. You are a captain.')
         return redirect('dashboard')
     return render(request, 'accounts/signup.html', {'form': form})
 
@@ -91,12 +103,48 @@ def dashboard(request):
     return redirect('captain_dashboard')
 
 
+@login_required
+def account_settings(request):
+    profile_form = ProfileForm(request.POST or None, user=request.user, prefix='profile')
+    password_form = PasswordChangeForm(request.user, request.POST or None, prefix='password')
+    if request.method == 'POST':
+        if 'save_profile' in request.POST and profile_form.is_valid():
+            display_name = profile_form.cleaned_data['display_name']
+            first, _, last = display_name.partition(' ')
+            request.user.first_name = first
+            request.user.last_name = last
+            request.user.save(update_fields=['first_name', 'last_name'])
+            captain_entry = Player.objects.filter(
+                linked_user=request.user,
+                team__captain=request.user,
+            ).first()
+            if captain_entry is not None:
+                captain_entry.in_game_name = display_name
+                captain_entry.save(update_fields=['in_game_name'])
+            messages.success(request, 'Display name saved.')
+            return redirect('account_settings')
+        if 'save_password' in request.POST and password_form.is_valid():
+            password_form.save()
+            update_session_auth_hash(request, request.user)
+            messages.success(request, 'Password changed.')
+            return redirect('account_settings')
+    return render(
+        request,
+        'accounts/settings.html',
+        {'profile_form': profile_form, 'password_form': password_form},
+    )
+
+
 @organizer_required
 def organizer_dashboard(request):
     if request.user.is_superuser:
-        tournaments = Tournament.objects.select_related('game').all()
+        tournaments = Tournament.objects.public().select_related('game').all()
     else:
-        tournaments = Tournament.objects.select_related('game').filter(organizer=request.user)
+        tournaments = (
+            Tournament.objects.public()
+            .select_related('game')
+            .filter(organizer=request.user)
+        )
     summary = {
         'total': tournaments.count(),
         'draft': tournaments.filter(status=Tournament.DRAFT).count(),
@@ -117,6 +165,13 @@ def organizer_dashboard(request):
         .select_related('tournament', 'team_a', 'team_b', 'winner')
         .order_by('-pk')[:6]
     )
+    teams = (
+        Team.objects.select_related('game', 'captain')
+        .annotate(starting_total=Count('players', filter=Q(players__is_substitute=False)))
+        .annotate(substitute_total=Count('players', filter=Q(players__is_substitute=True)))
+        .order_by('game__name', 'name')
+    )
+    incomplete_teams = [team for team in teams if not team_roster_ready(team)]
     return render(
         request,
         'accounts/organizer_dashboard.html',
@@ -124,30 +179,43 @@ def organizer_dashboard(request):
             'tournaments': tournaments,
             'summary': summary,
             'recent_matches': recent_matches,
+            'teams': teams,
+            'incomplete_teams': incomplete_teams,
         },
     )
 
 
+def team_roster_ready(team):
+    return team.starting_total == team.game.team_size and team.substitute_total <= 1
+
+
 @captain_required
 def captain_dashboard(request):
-    teams = (
+    teams = list(
         Team.objects.filter(captain=request.user)
         .select_related('game')
-        .annotate(player_total=Count('players'))
+        .annotate(starting_total=Count('players', filter=Q(players__is_substitute=False)))
+        .annotate(substitute_total=Count('players', filter=Q(players__is_substitute=True)))
     )
-    roster_ready = sum(
-        1 for team in teams if team.player_total == team.game.team_size
-    )
+    roster_ready = sum(1 for team in teams if team_roster_ready(team))
     registrations = (
         Registration.objects.filter(team__captain=request.user)
+        .exclude(tournament__is_demonstration=True)
         .select_related('team', 'tournament', 'tournament__game')
         .order_by('-registered_at')
     )
     upcoming_matches = (
-        Match.objects.filter(status=Match.READY)
+        Match.objects.filter(status__in=[Match.READY, Match.STARTED])
         .filter(Q(team_a__captain=request.user) | Q(team_b__captain=request.user))
+        .exclude(tournament__is_demonstration=True)
         .select_related('tournament', 'team_a', 'team_b')
         .order_by('tournament__created_at', 'round_number', 'match_number')
+    )
+    substitutions = (
+        Substitution.objects.filter(team__captain=request.user)
+        .exclude(match__tournament__is_demonstration=True)
+        .select_related('team', 'match', 'match__tournament', 'player_out', 'player_in')
+        .order_by('-created_at')[:5]
     )
     return render(
         request,
@@ -158,5 +226,6 @@ def captain_dashboard(request):
             'upcoming_matches': upcoming_matches,
             'roster_ready': roster_ready,
             'pending_total': registrations.filter(status=Registration.PENDING).count(),
+            'substitutions': substitutions,
         },
     )

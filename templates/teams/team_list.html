@@ -22,11 +22,11 @@
 <div class="team-grid team-grid--wide">
 {% for team in teams %}
 <a class="team-card" href="{% url 'team_detail' team.pk %}">
-<span class="team-card__badge" aria-hidden="true">{{ team.name|slice:":2" }}</span>
+
 <span class="team-card__body">
 <span class="team-card__name">{{ team.name }}</span>
-<span class="team-card__meta">{{ team.game.name }} &middot; Captain {{ team.captain.username }}</span>
-<span class="team-card__meta">{{ team.player_count }} of {{ team.game.team_size }} players</span>
+<span class="team-card__meta">{{ team.game.name }} &middot; {% if team.game.is_individual %}Player{% else %}Captain{% endif %} {{ team.display_name }}</span>
+<span class="team-card__meta">{{ team.starting_count }} of {{ team.game.team_size }} starting players{% if team.substitute_count %} &middot; 1 substitute{% endif %}</span>
 </span>
 <span class="team-card__arrow" aria-hidden="true">&rarr;</span>
 </a>

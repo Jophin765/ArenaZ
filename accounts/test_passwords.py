@@ -8,6 +8,7 @@ class SimplePasswordTests(TestCase):
         response = self.client.post(
             reverse('signup'),
             {
+                'display_name': 'Player One',
                 'username': 'playerone',
                 'email': 'playerone@example.com',
                 'password1': 'abc',
@@ -24,6 +25,7 @@ class SimplePasswordTests(TestCase):
         response = self.client.post(
             reverse('signup'),
             {
+                'display_name': 'Captain Z',
                 'username': 'captainz',
                 'email': 'captainz@example.com',
                 'password1': 'captainz',
@@ -45,6 +47,7 @@ class SimplePasswordTests(TestCase):
         response = self.client.post(
             reverse('signup'),
             {
+                'display_name': 'Empty User',
                 'username': 'emptyuser',
                 'email': 'empty@example.com',
                 'password1': '',

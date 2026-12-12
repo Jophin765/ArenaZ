@@ -7,14 +7,17 @@
 <div class="event-hero__bg" aria-hidden="true"><img src="{% static tournament.game.art %}" alt=""></div>
 {% endif %}
 <div class="container">
+<p class="crumb"><a href="{% url 'tournament_list' %}">{{ tournament.game.name }} tournaments</a><span aria-hidden="true">/</span>{{ tournament.name }}</p>
 <p class="eyebrow">{{ tournament.game.name }}</p>
 <div class="event-hero__row">
 <div>
 <h1 class="event-hero__title">{{ tournament.name }}</h1>
 <div class="event-hero__meta">
 <span class="status status--{{ tournament.status }}">{{ tournament.get_status_display }}</span>
+<span>{{ tournament.get_membership_display }}</span>
+<span>{{ tournament.format_label }}</span>
 <span>Hosted by {{ tournament.organizer.username }}</span>
-<span>{{ tournament.approved_count }} / {{ tournament.maximum_teams }} teams</span>
+<span>{{ tournament.approved_count }} / {{ tournament.maximum_teams }} entries</span>
 </div>
 </div>
 <div class="event-hero__actions">
@@ -34,6 +37,7 @@
 
 <div class="page page--tight">
 <div class="container">
+<p class="crumb"><a class="btn btn--ghost btn--sm" href="{% url 'tournament_list' %}">&larr; Back to Tournaments</a></p>
 <div class="detail-grid">
 <div class="stack">
 
@@ -48,7 +52,7 @@
 <p class="panel__text">Your squad meets the entry requirements. Send your registration now.</p>
 <a class="btn btn--primary btn--sm" href="{% url 'register_team' tournament.pk %}">Register a team</a>
 {% elif user.is_authenticated and not is_owner %}
-<p class="panel__text">Entry needs a {{ tournament.game.name }} team with a full roster of {{ tournament.game.team_size }} players. You can enter one team.</p>
+<p class="panel__text">Entry needs a {{ tournament.game.name }} team with {{ tournament.game.team_size }} starting player{{ tournament.game.team_size|pluralize }} and at most one substitute. You can enter one team.</p>
 {% elif not user.is_authenticated %}
 <p class="panel__text">Create a captain account, build a full roster and enter while the desk is open.</p>
 <a class="btn btn--primary btn--sm" href="{% url 'signup' %}">Create account</a>
@@ -157,7 +161,7 @@
 <span class="team-card__badge" aria-hidden="true">{{ registration.team.name|slice:":2" }}</span>
 <span class="team-card__body">
 <span class="team-card__name">{{ registration.team.name }}</span>
-<span class="team-card__meta">Captain {{ registration.team.captain.username }} &middot; {{ registration.team.player_count }} players</span>
+<span class="team-card__meta">{% if tournament.is_individual %}Player{% else %}Captain{% endif %} {{ registration.team.display_name }} &middot; {{ registration.team.starting_count }} of {{ tournament.game.team_size }} starting players</span>
 </span>
 <span class="team-card__arrow" aria-hidden="true">&rarr;</span>
 </a>
@@ -210,9 +214,10 @@
 </div>
 <dl class="facts">
 <div class="facts__row"><dt>Game</dt><dd><a href="{% url 'game_detail' tournament.game.pk %}">{{ tournament.game.name }}</a></dd></div>
-<div class="facts__row"><dt>Format</dt><dd>Single elimination</dd></div>
-<div class="facts__row"><dt>Squad size</dt><dd>{{ tournament.game.team_size }} players</dd></div>
-<div class="facts__row"><dt>Capacity</dt><dd>{{ tournament.maximum_teams }} teams</dd></div>
+<div class="facts__row"><dt>Membership</dt><dd>{% if tournament.is_free %}Free &middot; no entry fee{% else %}Paid{% endif %}</dd></div>
+<div class="facts__row"><dt>Format</dt><dd>{{ tournament.format_label }}</dd></div>
+<div class="facts__row"><dt>{% if tournament.is_individual %}Players{% else %}Squad size{% endif %}</dt><dd>{{ tournament.game.team_size }} per entry</dd></div>
+<div class="facts__row"><dt>Capacity</dt><dd>{{ tournament.maximum_teams }} entries</dd></div>
 <div class="facts__row"><dt>Organizer</dt><dd>{{ tournament.organizer.username }}</dd></div>
 <div class="facts__row"><dt>Created</dt><dd>{{ tournament.created_at|date:"d M Y" }}</dd></div>
 </dl>
@@ -228,6 +233,14 @@
 <a class="btn btn--ghost btn--sm btn--block" href="{% url 'tournament_edit' tournament.pk %}">Edit tournament and capacity</a>
 {% endif %}
 <a class="btn btn--ghost btn--sm btn--block" href="{% url 'registration_list' tournament.pk %}">Registrations</a>
+{% if tournament.can_delete %}
+<form method="post" action="{% url 'tournament_delete' tournament.pk %}" style="margin-top: 10px;">
+{% csrf_token %}
+<button class="btn btn--danger btn--sm btn--block" type="submit" onclick="return confirm('Are you sure you want to delete this tournament? This will permanently remove all registrations, matches, and champion data.');">Delete tournament</button>
+</form>
+{% else %}
+<p class="muted" style="font-size: 0.9em; margin-top: 10px;">Deletion is blocked because the bracket has started or the tournament is completed.</p>
+{% endif %}
 {% if tournament.status == 'draft' or tournament.status == 'registration_closed' %}
 <form method="post" action="{% url 'open_registration' tournament.pk %}">{% csrf_token %}<button class="btn btn--ghost btn--sm btn--block" type="submit">Open registration</button></form>
 {% endif %}

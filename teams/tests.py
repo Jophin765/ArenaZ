@@ -119,6 +119,28 @@ class TeamTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Team.objects.filter(pk=team.pk).exists())
 
+    def test_all_ten_games_are_available_with_art(self):
+        from django.contrib.staticfiles import finders
+
+        expected = {
+            'Valorant': 5,
+            'PUBG': 4,
+            'Call of Duty': 4,
+            'League of Legends': 5,
+            'Apex Legends': 3,
+            'Counter-Strike 2': 5,
+            'Dota 2': 5,
+            'Rocket League': 3,
+            'Overwatch': 5,
+            'Street Fighter': 1,
+        }
+        for name, size in expected.items():
+            with self.subTest(name=name):
+                game = Game.objects.get(name=name)
+                self.assertEqual(game.team_size, size)
+                self.assertTrue(game.art)
+                self.assertIsNotNone(finders.find(game.art))
+
     def test_captain_cannot_change_game_with_players(self):
         second_game = Game.objects.create(name='CS2', team_size=2)
         team = Team.objects.create(name='Alpha', game=self.game, captain=self.captain)

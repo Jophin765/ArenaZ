@@ -12,17 +12,19 @@
 </label>
 <nav class="nav" aria-label="Primary">
 <div class="nav__links">
-<a class="nav__link{% if request.path == '/' %} is-active{% endif %}" href="{% url 'home' %}">Home</a>
-<a class="nav__link{% if '/games' in request.path %} is-active{% endif %}" href="{% url 'game_list' %}">Games</a>
-<a class="nav__link{% if '/teams/' in request.path and '/games' not in request.path %} is-active{% endif %}" href="{% url 'team_list' %}">Teams</a>
-<a class="nav__link{% if '/tournaments' in request.path %} is-active{% endif %}" href="{% url 'tournament_list' %}">Tournaments</a>
+<a class="nav__link{% if request.resolver_match.url_name == 'home' %} is-active{% endif %}" href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Home</a>
+<a class="nav__link{% if request.resolver_match.url_name in 'game_list,game_detail' %} is-active{% endif %}" href="{% url 'game_list' %}"{% if request.resolver_match.url_name in 'game_list,game_detail' %} aria-current="page"{% endif %}>Games</a>
+<a class="nav__link{% if request.resolver_match.url_name in 'team_list,team_detail,team_create,team_edit,team_delete,player_add,player_edit,player_delete,substitution_request' %} is-active{% endif %}" href="{% url 'team_list' %}"{% if request.resolver_match.url_name in 'team_list,team_detail,team_create,team_edit,team_delete,player_add,player_edit,player_delete,substitution_request' %} aria-current="page"{% endif %}>Teams</a>
+<a class="nav__link{% if request.resolver_match.url_name in 'tournament_list,tournament_detail,tournament_create,tournament_edit,tournament_delete,open_registration,close_registration,register_team,registration_list,bracket,standings,generate_bracket,approve_registration,reject_registration,enter_result,start_match' %} is-active{% endif %}" href="{% url 'tournament_list' %}"{% if request.resolver_match.url_name in 'tournament_list,tournament_detail,tournament_create,tournament_edit,tournament_delete,open_registration,close_registration,register_team,registration_list,bracket,standings,generate_bracket,approve_registration,reject_registration,enter_result,start_match' %} aria-current="page"{% endif %}>Tournaments</a>
+<a class="nav__link{% if request.resolver_match.url_name == 'champion_archive' %} is-active{% endif %}" href="{% url 'champion_archive' %}"{% if request.resolver_match.url_name == 'champion_archive' %} aria-current="page"{% endif %}>Champions</a>
 {% if user.is_authenticated %}
-<a class="nav__link{% if '/dashboard' in request.path %} is-active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+<a class="nav__link{% if request.resolver_match.url_name in 'dashboard,organizer_dashboard,captain_dashboard' %} is-active{% endif %}" href="{% url 'dashboard' %}"{% if request.resolver_match.url_name in 'dashboard,organizer_dashboard,captain_dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
 {% endif %}
 </div>
 <div class="nav__account">
 {% if user.is_authenticated %}
-<span class="nav__user">{{ user.username }}</span>
+<a class="nav__link nav__link--sm{% if request.resolver_match.url_name == 'account_settings' %} is-active{% endif %}" href="{% url 'account_settings' %}"{% if request.resolver_match.url_name == 'account_settings' %} aria-current="page"{% endif %}>Settings</a>
+<span class="nav__user">{{ user.first_name|default:user.username }}</span>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">Log out</button></form>
 {% else %}
 <a class="nav__link" href="{% url 'login' %}">Log in</a>

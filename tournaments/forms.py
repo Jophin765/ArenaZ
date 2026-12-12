@@ -8,7 +8,14 @@ from .models import Registration, Tournament
 class TournamentForm(forms.ModelForm):
     class Meta:
         model = Tournament
-        fields = ('name', 'game', 'maximum_teams')
+        fields = ('name', 'game', 'maximum_teams', 'membership')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['membership'].required = False
+
+    def clean_membership(self):
+        return self.cleaned_data.get('membership') or Tournament.FREE
 
     def clean_maximum_teams(self):
         value = self.cleaned_data['maximum_teams']
@@ -40,6 +47,20 @@ class RegistrationForm(forms.Form):
         super().__init__(*args, **kwargs)
         if teams is not None:
             self.fields['team'].queryset = teams
+
+
+class SubstitutionForm(forms.Form):
+    player_in = forms.ModelChoiceField(queryset=None, label='Substitute')
+    player_out = forms.ModelChoiceField(queryset=None, label='Starting player to replace')
+
+    def __init__(self, *args, team=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.team = team
+        if team is None:
+            return
+        self.fields['player_in'].queryset = team.players.filter(is_substitute=True)
+        starters = team.players.filter(is_substitute=False).exclude(linked_user_id=team.captain_id)
+        self.fields['player_out'].queryset = starters
 
 
 class MatchResultForm(forms.Form):

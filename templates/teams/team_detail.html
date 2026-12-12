@@ -3,14 +3,16 @@
 {% block content %}
 <div class="page">
 <div class="container">
+<p class="crumb"><a href="{% url 'team_list' %}">Teams</a><span aria-hidden="true">/</span><a href="{% url 'game_detail' team.game.pk %}">{{ team.game.name }}</a><span aria-hidden="true">/</span>{{ team.name }}</p>
 <div class="team-hero">
-<div class="team-hero__badge" aria-hidden="true">{{ team.name|slice:":2" }}</div>
+
 <div class="team-hero__body">
 <p class="eyebrow">{{ team.game.name }}</p>
 <h1 class="page-head__title">{{ team.name }}</h1>
 <div class="event-hero__meta">
-<span>Captain {{ team.captain.username }}</span>
-<span>{{ team.player_count }} of {{ team.game.team_size }} players</span>
+<span>{{ team.roster_label }} {{ team.display_name }}</span>
+<span>{{ team.starting_count }} of {{ team.game.team_size }} starting players</span>
+<span>{{ team.substitute_count }} of 1 substitute</span>
 {% if team.is_eligible %}
 <span class="status status--approved">Roster ready</span>
 {% else %}
@@ -30,16 +32,45 @@
 <div class="stack">
 <div class="panel">
 <div class="panel__head">
-<h2 class="panel__title">Roster</h2>
-<span class="panel__sub">{{ team.player_count }} of {{ team.game.team_size }} players</span>
+<h2 class="panel__title">Starting lineup</h2>
+<span class="panel__sub">{{ team.starting_count }} of {{ team.game.team_size }}</span>
 </div>
-<div class="meter"><span class="{% if team.is_full %}is-full{% endif %}" style="width: {% widthratio team.player_count team.game.team_size 100 %}%"></span></div>
-{% if players %}
+<div class="meter"><span class="{% if team.starting_count == team.game.team_size %}is-full{% endif %}" style="width: {% widthratio team.starting_count team.game.team_size 100 %}%"></span></div>
+{% if starting %}
 <ul class="roster">
-{% for player in players %}
+{% for player in starting %}
 <li class="roster__row">
 <span class="roster__name">{{ player.in_game_name }}</span>
-<span class="roster__role">{% if forloop.first %}Captain{% else %}Player{% endif %}</span>
+<span class="roster__role">{% if captain_player and captain_player.pk == player.pk %}{{ team.roster_label }}{% else %}Player{% endif %}</span>
+{% if is_owner %}
+<span class="roster__actions">
+<a class="btn btn--ghost btn--sm" href="{% url 'player_edit' player.pk %}">Edit</a>
+{% if captain_player and captain_player.pk == player.pk %}
+<span class="roster__lock">Slot locked</span>
+{% else %}
+<a class="btn btn--danger btn--sm" href="{% url 'player_delete' player.pk %}">Remove</a>
+{% endif %}
+</span>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+<h3 class="empty__title">No starting players yet</h3>
+<p class="empty__text">{% if is_owner %}Add {{ team.game.team_size }} starting players so the team can enter a tournament.{% else %}The captain has not added players yet.{% endif %}</p>
+</div>
+{% endif %}
+<div class="panel__head mt-4">
+<h3 class="panel__title panel__title--sm">Substitute</h3>
+<span class="panel__sub">{{ team.substitute_count }} of 1</span>
+</div>
+{% if substitutes %}
+<ul class="roster">
+{% for player in substitutes %}
+<li class="roster__row">
+<span class="roster__name">{{ player.in_game_name }}</span>
+<span class="roster__role">Substitute</span>
 {% if is_owner %}
 <span class="roster__actions">
 <a class="btn btn--ghost btn--sm" href="{% url 'player_edit' player.pk %}">Edit</a>
@@ -50,21 +81,70 @@
 {% endfor %}
 </ul>
 {% else %}
-<div class="empty">
-<h3 class="empty__title">No players yet</h3>
-<p class="empty__text">{% if is_owner %}Add {{ team.game.team_size }} players so the team can enter a tournament.{% else %}The captain has not added players yet.{% endif %}</p>
-</div>
+<p class="faint">No substitute. A substitute is optional and does not count in the starting lineup.</p>
 {% endif %}
 {% if is_owner %}
 <div class="btn-row mt-4">
-{% if team.is_full %}
-<span class="status status--approved">Roster full</span>
-{% else %}
-<a class="btn btn--primary btn--sm" href="{% url 'player_add' team.pk %}">Add player</a>
+{% if team.starting_count < team.game.team_size %}
+<a class="btn btn--primary btn--sm" href="{% url 'player_add' team.pk %}">Add starting player</a>
+{% endif %}
+{% if team.substitute_count < 1 %}
+<a class="btn btn--ghost btn--sm" href="{% url 'player_add' team.pk %}?role=substitute">Add substitute</a>
+{% endif %}
+{% if team.starting_count == team.game.team_size and team.substitute_count > 0 %}
+<span class="status status--approved">Lineup and substitute complete</span>
 {% endif %}
 </div>
 {% endif %}
 </div>
+
+{% if is_owner and substitution_rows %}
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Request a substitution</h2>
+<span class="panel__sub">Before the match starts</span>
+</div>
+<p class="panel__text">The substitute replaces one starting player. The replaced player moves to the substitute slot. You cannot replace the captain.</p>
+{% if not can_substitute %}
+<p class="faint">Add one substitute before you request a substitution.</p>
+{% endif %}
+{% for row in substitution_rows %}
+<form class="form form--compact" method="post" action="{% url 'substitution_request' team.pk row.match.pk %}">
+{% csrf_token %}
+<p class="panel__sub">{{ row.match.tournament.name }} &middot; Round {{ row.match.round_number }} &middot; {{ row.match.team_a.name }} vs {{ row.match.team_b.name }}</p>
+<div class="field">
+<label class="field__label" for="{{ row.form.player_out.id_for_label }}">Starting player to replace</label>
+{{ row.form.player_out }}
+</div>
+<div class="field">
+<label class="field__label" for="{{ row.form.player_in.id_for_label }}">Substitute</label>
+{{ row.form.player_in }}
+</div>
+<div class="form__actions">
+<button class="btn btn--primary btn--sm" type="submit">Swap players</button>
+</div>
+</form>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if substitutions %}
+<div class="panel">
+<div class="panel__head">
+<h2 class="panel__title">Substitution history</h2>
+<span class="panel__sub">{{ substitutions|length }} record{{ substitutions|length|pluralize }}</span>
+</div>
+<ul class="result-list">
+{% for item in substitutions %}
+<li class="result-row">
+<span class="result-row__round">{{ item.created_at|date:"d M Y H:i" }}</span>
+<span class="result-row__teams">{{ item.player_in.in_game_name }} replaced {{ item.player_out.in_game_name }}</span>
+<span class="result-row__winner">{% if item.match %}{{ item.match.tournament.name }} &middot; Round {{ item.match.round_number }}{% else %}No match linked{% endif %}</span>
+</li>
+{% endfor %}
+</ul>
+</div>
+{% endif %}
 
 <div class="panel">
 <div class="panel__head">
@@ -101,8 +181,11 @@
 </div>
 <dl class="facts">
 <div class="facts__row"><dt>Game</dt><dd><a href="{% url 'game_detail' team.game.pk %}">{{ team.game.name }}</a></dd></div>
-<div class="facts__row"><dt>Squad size</dt><dd>{{ team.game.team_size }}</dd></div>
-<div class="facts__row"><dt>Captain</dt><dd>{{ team.captain.username }}</dd></div>
+<div class="facts__row"><dt>{{ team.roster_label }}</dt><dd>{{ team.display_name }}</dd></div>
+<div class="facts__row"><dt>Starting slots</dt><dd>{{ team.game.team_size }}</dd></div>
+<div class="facts__row"><dt>Substitute slots</dt><dd>1 optional</dd></div>
+<div class="facts__row"><dt>Roster</dt><dd>{% if team.is_eligible %}Ready{% else %}Incomplete{% endif %}</dd></div>
+<div class="facts__row"><dt>Account</dt><dd>{{ team.captain.username }}</dd></div>
 <div class="facts__row"><dt>Created</dt><dd>{{ team.created_at|date:"d M Y" }}</dd></div>
 </dl>
 </div>
@@ -110,7 +193,7 @@
 <div class="panel__head">
 <h2 class="panel__title">Find a match</h2>
 </div>
-<p class="panel__text">A team can enter a tournament when the roster is complete and registration is open.</p>
+<p class="panel__text">A team can enter a tournament when the starting lineup is complete and registration is open.</p>
 <a class="btn btn--ghost btn--sm" href="{% url 'tournament_list' %}">Browse tournaments</a>
 </div>
 </aside>

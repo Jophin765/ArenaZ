@@ -1,12 +1,35 @@
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-!@7h*vxyud*+a^_onnw=e2t!rbo4x8#hj70e1+t98n75tf(8k3'
+# SECURITY WARNING: keep the secret key used in production secret!
+# In production, this must be set via the SECRET_KEY environment variable.
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY:
+    if os.environ.get('DJANGO_PRODUCTION', '').lower() in ('1', 'true', 'yes'):
+        raise ImproperlyConfigured(
+            'SECRET_KEY environment variable must be set in production.'
+        )
+    # Development fallback - insecure, never use in production
+    SECRET_KEY = 'django-insecure-!@7h*vxyud*+a^_onnw=e2t!rbo4x8#hj70e1+t98n75tf(8k3)'
 
-DEBUG = True
+# SECURITY WARNING: don't run with debug turned on in production!
+# Set DEBUG=False in production via the DJANGO_PRODUCTION environment variable.
+DEBUG = os.environ.get('DJANGO_PRODUCTION', '').lower() not in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = []
+# In production, configure allowed hosts explicitly.
+# For development, allow localhost.
+production = os.environ.get('DJANGO_PRODUCTION', '').lower() in ('1', 'true', 'yes')
+if production:
+    allowed = os.environ.get('ALLOWED_HOSTS', '')
+    if not allowed:
+        raise ImproperlyConfigured(
+            'ALLOWED_HOSTS must be set in production.'
+        )
+    ALLOWED_HOSTS = [h.strip() for h in allowed.split(',') if h.strip()]
+else:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
 INSTALLED_APPS = [
     'django.contrib.admin',

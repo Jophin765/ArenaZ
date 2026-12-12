@@ -1,0 +1,17 @@
+ArenaZ legacy captain repair report
+Mode: applied
+
+team_id | team | captain_id | captain | action | detail
+61 | All Hail Nazi | 35 | hitler | ok | player 253 Hitler
+65 | Aogiri | 39 | ghoul | link | player 273 One Eyed King
+60 | Aogiri Team | 34 | black_reaper | link | player 248 Ken Kanaki
+58 | Archon Quad | 32 | Zhongli | link | player 239 Tsarista
+67 | B4B | 41 | SaMuRaI | ok | player 283 SaMuRaI
+66 | BB Squad | 40 | shroud | ok | player 278 Shroud
+57 | Devils May Cry | 31 | Vergil | ok | player 233 Vergil
+56 | Doom Squad | 30 | doom_captain | link | player 228 Doom_1
+63 | Gods Of Destruction | 37 | goku_black | ok | player 263 Goku Black
+64 | Persona | 38 | yuki | link | player 268 Misturu
+55 | Phantom Wolves | 29 | phantom_captain | link | player 227 PhantomX
+62 | Soul Society | 36 | aizen | ok | player 258 Aizen
+59 | Universe 7 | 33 | Goku | ok | player 243 Goku
